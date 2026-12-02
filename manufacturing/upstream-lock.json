@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "submodules": [
+    {
+      "path": "upstream/tt-support-tools",
+      "repository": "https://github.com/TinyTapeout/tt-support-tools.git",
+      "sha": "01145c35bd99e27b4b7499883aca2d238b9b8077",
+      "role": "physical flow"
+    },
+    {
+      "path": "upstream/tt-micropython-firmware",
+      "repository": "https://github.com/TinyTapeout/tt-micropython-firmware.git",
+      "sha": "15ba5ced7aae7746ea2f9004cb412109c9fe9c83",
+      "role": "board control API"
+    },
+    {
+      "path": "upstream/tt-demo-pcb",
+      "repository": "https://github.com/TinyTapeout/tt-demo-pcb.git",
+      "sha": "bbf3dd1f771d5aed249b07ddf130b3ddc8261d60",
+      "role": "reference board CAD; not fabricated by us"
+    },
+    {
+      "path": "upstream/chipyard",
+      "repository": "https://github.com/ucb-bar/chipyard.git",
+      "sha": "0acc1e1de2d3284bcd4d876956932a013ffe1949",
+      "role": "A1 exploration only; Gemmini nested commit 8c3f9923a44a2fe2c7930587be297d6d4f8c09ca"
+    }
+  ],
+  "tt_template": {
+    "repo": "TinyTapeout/ttsky-verilog-template",
+    "sha": "a42e6662fab316e93b4e26399e21d41664a460b7"
+  },
+  "gds_action": {
+    "repo": "TinyTapeout/tt-gds-action",
+    "sha": "df73a1e7b52e940423ff55f9354b2b8140d38cb7",
+    "tag": "ttsky26d",
+    "librelane": "3.0.14",
+    "pdk": "sky130A"
+  },
+  "dot8": {
+    "source": "submissions/zcqsaz-compressor/dot8.sv",
+    "copy": "src/dot8.v",
+    "pr": 18,
+    "sha256": "2bad07671f4fd9dabbea345e2fd4dc301d1c4492aa753aa44b818a516b4b7b88"
+  }
+}
