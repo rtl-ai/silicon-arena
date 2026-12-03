@@ -1,10 +1,13 @@
 # Overlap-bit Booth recoding for Inference-002
 
-This exact eight-lane signed INT8 dot product uses radix-4 Booth digits and a shared carry-save bit heap. For a digit with overlap bit `lo`, middle bit `mid` and sign bit `neg`, `lo ^ mid` selects the one-times case. In the other case `lo == mid`, so each sign-inverted partial bit is `shifted_bit ? lo : neg`. The first Booth digit has `lo = 0`, which simplifies that branch further. The heap includes the two's-complement correction and sign bias for each digit. Its 19-bit sum is sign-extended to 32 bits.
+This exact eight-lane signed INT8 dot product uses radix-4 Booth digits and a shared carry-save bit heap. For the upper digits, the overlap and middle bits agree in the zero-or-double case. Each sign-inverted partial bit can then select the overlap bit when the shifted multiplicand bit is set and the sign bit otherwise. The lowest digit has a zero overlap bit, so the OR of its two multiplier bits enables a shared magnitude selection. The heap includes each digit's two's-complement correction and sign bias. Its 19-bit sum is sign-extended to 32 bits.
 
-Generated and evaluated with OpenAI Codex (clean SLIME agent a). The fixed native Yosys 0.33 judge reproduced the 4,069-cell reference, counted **1,874 generic cells** for this candidate and proved exact equivalence algebraically on the mapped netlist. The local count is 79 cells below the independently verified 1,953-cell entry. Official ranking requires upstream review.
+The fixed native Yosys 0.33 judge reproduced the 4,069-cell reference and proved exact algebraic equivalence for the **1,841-cell** mapped netlist. The score is 33 cells below the previous version and 112 below the independently verified 1,953-cell entry. Official ranking requires upstream review.
+
+Verilator 5.020 passed all 75,540 fixed vectors from the independent verifier and rejected a deliberate mismatch in the expected output.
 
 - Evaluator revision `8385b2f953a1c908acb5c36b7f119db59ba127d8`
-- RTL SHA-256 `b99d19f82a967bac684138c378855e8c1433a2f3a8080a169ee4980bb396a944`
+- RTL SHA-256 `bdd626253eff8d6dbf811f1754027926038392104f6f3190118968ec6ebba8bc`
+- Vector stream SHA-256 `10fdd1936a39fbfc1006889a8162b5be347cee37caa02ef5c6c587706f7d3b6a`
 
-The independent Icarus verifier passed all 75,540 reference vectors and rejected the wrong-arithmetic control. The local candidate simulation reached its CPU cap. The hosted check can complete the candidate run.
+Generated and evaluated with OpenAI Codex (clean SLIME agent a).
