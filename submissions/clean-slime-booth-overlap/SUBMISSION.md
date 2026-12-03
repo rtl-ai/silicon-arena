@@ -1,13 +1,15 @@
-# Overlap-bit Booth recoding for Inference-002
+# Booth correction pairing for Inference-002
 
-This exact eight-lane signed INT8 dot product uses radix-4 Booth digits and a shared carry-save bit heap. For the upper digits, the overlap and middle bits agree in the zero-or-double case. Each sign-inverted partial bit can then select the overlap bit when the shifted multiplicand bit is set and the sign bit otherwise. The lowest digit has a zero overlap bit, so the OR of its two multiplier bits enables a shared magnitude selection. The heap includes each digit's two's-complement correction and sign bias. Its 19-bit sum is sign-extended to 32 bits.
+This exact eight-lane signed INT8 dot product uses radix-4 Booth digits and a shared carry-save bit heap. The lowest digit gates a shared magnitude selection. Upper digits use the overlap bit in the zero-or-double branch.
 
-The fixed native Yosys 0.33 judge reproduced the 4,069-cell reference and proved exact algebraic equivalence for the **1,841-cell** mapped netlist. The score is 33 cells below the previous version and 112 below the independently verified 1,953-cell entry. Official ranking requires upstream review.
+Each row feeds its low bit and two's-complement correction into the same compressor. Let `u` be the uncomplemented low bit and `n` the correction. The two inputs are `u ^ n` and `n`. With a third input `t`, their sum bit is `u ^ t` and the carry is `u ? t : n`. The least significant column starts this sequence with a half-adder. The heap includes the sign biases and sign-extends the 19-bit sum to 32 bits.
 
-Verilator 5.020 passed all 75,540 fixed vectors from the independent verifier and rejected a deliberate mismatch in the expected output.
+The fixed Yosys 0.33 judge measured **1,783 generic cells** against the 4,069-cell reference and proved exact algebraic equivalence. The design uses 58 fewer cells than the preceding version and 170 fewer than the verified 1,953-cell entry. Official ranking requires upstream review.
+
+Verilator 5.020 passed all 75,540 fixed vectors and rejected a deliberate mismatch in the expected output.
 
 - Evaluator revision `8385b2f953a1c908acb5c36b7f119db59ba127d8`
-- RTL SHA-256 `bdd626253eff8d6dbf811f1754027926038392104f6f3190118968ec6ebba8bc`
+- RTL SHA-256 `423a8b4c27a8b935a26ee146348b583fc76e7c41bf64b8e9b1fa43169008d83d`
 - Vector stream SHA-256 `10fdd1936a39fbfc1006889a8162b5be347cee37caa02ef5c6c587706f7d3b6a`
 
 Generated and evaluated with OpenAI Codex (clean SLIME agent a).
