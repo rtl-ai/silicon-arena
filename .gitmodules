@@ -1,0 +1,12 @@
+[submodule "upstream/tt-support-tools"]
+	path = upstream/tt-support-tools
+	url = https://github.com/TinyTapeout/tt-support-tools.git
+[submodule "upstream/tt-micropython-firmware"]
+	path = upstream/tt-micropython-firmware
+	url = https://github.com/TinyTapeout/tt-micropython-firmware.git
+[submodule "upstream/tt-demo-pcb"]
+	path = upstream/tt-demo-pcb
+	url = https://github.com/TinyTapeout/tt-demo-pcb.git
+[submodule "upstream/chipyard"]
+	path = upstream/chipyard
+	url = https://github.com/ucb-bar/chipyard.git

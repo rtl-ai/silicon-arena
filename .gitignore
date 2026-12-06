@@ -5,3 +5,15 @@ build/
 .env
 .arena/
 logic-score.json
+
+# A0 generated outputs
+.venv/
+test/sim_build/
+test/results.xml
+test/tb.fst
+test/tb.vcd
+test/gate_level_netlist.v
+runs/
+tt/
+tt_submission/
+gds_render.png
