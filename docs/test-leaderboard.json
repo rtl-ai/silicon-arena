@@ -2,5 +2,38 @@
   "schema_version": 1,
   "challenge": "inference-002",
   "baseline": 4069,
-  "records": []
+  "records": [
+    {
+      "pr": 43,
+      "author": "rtl-ai",
+      "path": "submissions/test-only-1212/dot8.sv",
+      "merged_at": "2026-12-12T10:25:30Z",
+      "head_sha": "aba22d91cb6eb7ea2858db76d82522cfdc960899",
+      "merge_sha": "6f3f857a2875cf131d132e8fc573229ab111a21d",
+      "model": null,
+      "rtl_sha256": "a41f047a8bebbce72cf331b7fcad1d61d4f9e6e6ff6b854a1cbfbd1a274b3ab5",
+      "proof_method": "combinational RTL SAT equivalence for all 128 defined input bits",
+      "yosys": "Yosys 0.33 (git sha1 2584903a060)",
+      "engine": "yosys",
+      "cell_types": {
+        "$_ANDNOT_": 1235,
+        "$_AND_": 437,
+        "$_NAND_": 172,
+        "$_NOR_": 194,
+        "$_NOT_": 88,
+        "$_ORNOT_": 69,
+        "$_OR_": 501,
+        "$_XNOR_": 477,
+        "$_XOR_": 896
+      },
+      "cells": 4069,
+      "ci_run": 48963060695,
+      "judge_sha": "6f3f857a2875cf131d132e8fc573229ab111a21d",
+      "vectors": 75540,
+      "vectors_sha256": "10fdd1936a39fbfc1006889a8162b5be347cee37caa02ef5c6c587706f7d3b6a",
+      "reference_sha256": "a41f047a8bebbce72cf331b7fcad1d61d4f9e6e6ff6b854a1cbfbd1a274b3ab5",
+      "exact_proof": true,
+      "negative_control": true
+    }
+  ]
 }
