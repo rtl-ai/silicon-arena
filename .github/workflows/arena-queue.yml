@@ -1,15 +1,13 @@
 name: Reviewed external submissions
 on:
-  schedule:
-    - cron: '13 * * * *'
   workflow_dispatch:
 permissions: {}
-concurrency: arena-submission-scan
+concurrency: arena-1212-test-scan
 jobs:
   scan:
-    if: github.ref == 'refs/heads/main' && github.repository == 'rtl-ai/silicon-arena'
+    if: github.ref == 'refs/heads/arena-e2e-1212' && github.repository == 'rtl-ai/silicon-arena'
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 14
     permissions:
       contents: read
       issues: write
@@ -21,6 +19,14 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: python3 tools/arena_queue.py scan
+      - run: |
+          set -eo pipefail
+          for attempt in {1..36}; do
+            echo "Scan $attempt"
+            python3 -u tools/arena_queue.py scan | tee "$RUNNER_TEMP/scan.log"
+            if grep -q 'Dispatching reviewed PR' "$RUNNER_TEMP/scan.log"; then exit 0; fi
+            sleep 18
+          done
+          exit 1
         env:
           GH_TOKEN: ${{ github.token }}

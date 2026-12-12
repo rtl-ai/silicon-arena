@@ -1,32 +1,11 @@
 name: Verified arena board
 on:
-  pull_request:
-    paths:
-      - 'tools/update_leaderboard.py'
-      - 'tests/test_leaderboard.py'
-      - 'docs/arena*'
-      - 'docs/leaderboard.json'
-      - 'LEADERBOARD.md'
-      - '.github/workflows/arena-board.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'submissions/**'
-      - 'tools/update_leaderboard.py'
-      - 'docs/leaderboard.json'
-      - '.github/workflows/arena-board.yml'
-  workflow_run:
-    workflows: ['Free-model seed run']
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: '27 4 * * *'
 permissions:
   contents: read
   pull-requests: read
 concurrency:
-  group: arena-board-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  group: test-1212-board-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: false
 jobs:
   tests:
@@ -53,7 +32,7 @@ jobs:
       - name: Replay historical PR 18 through new isolated judge (no publishing)
         run: python3 tools/update_leaderboard.py replay
   verify:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/arena-e2e-1212'
     needs: tests
     runs-on: ubuntu-24.04
     timeout-minutes: 100
@@ -62,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: main
+          ref: arena-e2e-1212
           fetch-depth: 0
           persist-credentials: false
       - id: source
@@ -79,7 +58,7 @@ jobs:
           path: ${{ runner.temp }}/arena-board-result.json
           retention-days: 30
   publish:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/arena-e2e-1212'
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -97,19 +76,15 @@ jobs:
           path: ${{ runner.temp }}/arena-publish
       - name: Install metadata checker dependency
         run: /usr/bin/python3 -c 'import yaml' || (sudo apt-get update && sudo apt-get install -y python3-yaml)
-      - name: Refresh sanitized model history from owner runs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 tools/model_history.py
       - name: Validate and publish only generated ranking data
         run: |
           set -euo pipefail
           python3 tools/update_leaderboard.py render "$RUNNER_TEMP/arena-publish/arena-board-result.json"
           python3 tools/update_leaderboard.py check
           /usr/bin/python3 tools/check_challenge_standard.py --ranked-only
-          git add docs/models.json docs/leaderboard.json LEADERBOARD.md 'submissions/*/SUBMISSION.md'
+          git add docs/test-leaderboard.json TEST-LEADERBOARD.md 'submissions/*/SUBMISSION.md'
           if git diff --cached --quiet; then echo "No new verified records"; exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'chore(arena): publish independently verified merged results'
-          git push origin HEAD:refs/heads/main
+          git push origin HEAD:refs/heads/arena-e2e-1212

@@ -23,7 +23,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: fast-rtl-judge-${{ github.event.pull_request.number || inputs.pr_number || github.ref }}
+  group: test-1212-judge-${{ github.event.pull_request.number || inputs.pr_number || github.ref }}
   cancel-in-progress: true
 jobs:
   judge:
@@ -51,7 +51,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             mode=provisional
           elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && ( -n "$PR_NUMBER" || -n "$HEAD_SHA" ) ]]; then
-            [[ "$GITHUB_REF" == refs/heads/main ]]
+            [[ "$GITHUB_REF" == refs/heads/arena-e2e-1212 ]]
             mode=trusted-main-recheck
           elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/ci/submission-recheck/* ]]; then
             [[ "$GITHUB_REF" =~ ^refs/heads/ci/submission-recheck/pr-([1-9][0-9]*)-([0-9a-f]{40})$ ]]
@@ -168,7 +168,7 @@ jobs:
           python -c 'from evaluator import evaluate; x=evaluate("initial.sv"); assert x["combined_score"]==1.0 and x["generic_cells"]==4069; print(x)'
   accept:
     needs: judge
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.accept_reviewed && inputs.pr_number != '' && github.repository == 'rtl-ai/silicon-arena'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/arena-e2e-1212' && inputs.accept_reviewed && inputs.pr_number != '' && github.repository == 'rtl-ai/silicon-arena'
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     permissions:

@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-BOARD = ROOT / "docs/leaderboard.json"
+BOARD = ROOT / "docs/test-leaderboard.json"
 REPO = "rtl-ai/silicon-arena"
 URL = "https://github.com/" + REPO
 BASE = 4069
@@ -83,7 +83,7 @@ def declarations(text):
 
 def validate(r):
     require(all(positive(r[k]) for k in ("pr", "ci_run", "cells")), "invalid number")
-    require(LOGIN.fullmatch(r["author"]) and r["author"].lower() != "rtl-ai", "invalid external author")
+    require(LOGIN.fullmatch(r["author"]) and (r["author"].lower() != "rtl-ai" or r["path"] == "submissions/test-only-1212/dot8.sv"), "invalid external author")
     require(PATH.fullmatch(r["path"]) and DATE.fullmatch(r["merged_at"]), "invalid path/date")
     require(all(SHA.fullmatch(r[k]) for k in ("head_sha", "merge_sha", "judge_sha")), "invalid commit")
     require(DIGEST.fullmatch(r["rtl_sha256"]), "invalid RTL hash")
@@ -133,6 +133,9 @@ def api(endpoint):
 def external(pr):
     user = pr.get("user") or {}
     login = user.get("login", "")
+    if pr.get("base", {}).get("ref") == "arena-e2e-1212":
+        return (pr.get("merged_at") and login == "rtl-ai" and pr["head"]["ref"] == "arena-fixture-1212"
+                and pr["head"]["repo"]["full_name"] == REPO)
     return (pr.get("merged_at") and pr.get("base", {}).get("ref") == "main"
             and user.get("type") == "User" and LOGIN.fullmatch(login)
             and login.lower() != "rtl-ai" and pr.get("author_association") != "OWNER")
@@ -162,7 +165,7 @@ def plan(output):
     known = {r["pr"] for r in validate_board(b)}
     used = {r["path"] for r in b["records"]}
     pending = []
-    for pr in api("repos/" + REPO + "/pulls?state=closed&base=main&per_page=100"):
+    for pr in api("repos/" + REPO + "/pulls?state=closed&base=arena-e2e-1212&per_page=100"):
         if not external(pr) or pr["number"] in known:
             continue
         if not SHA.fullmatch(pr.get("merge_commit_sha") or "") or not ancestor(pr["merge_commit_sha"]):
@@ -313,7 +316,7 @@ def render(input_path):
     b["records"] = records
     complete_notes(records)
     save(BOARD, b)
-    md = ROOT / "LEADERBOARD.md"
+    md = ROOT / "TEST-LEADERBOARD.md"
     text = md.read_text(encoding="utf-8")
     require(text.count(START) == text.count(END) == 1, "missing board markers")
     before, rest = text.split(START, 1)
@@ -328,7 +331,7 @@ def main():
     a = p.parse_args()
     if a.action == "check":
         records = validate_board(load(BOARD))
-        require(block(records) in (ROOT / "LEADERBOARD.md").read_text(encoding="utf-8"), "Markdown/JSON mismatch")
+        require(block(records) in (ROOT / "TEST-LEADERBOARD.md").read_text(encoding="utf-8"), "Markdown/JSON mismatch")
     elif a.action == "replay":
         replay()
     elif a.action == "plan":

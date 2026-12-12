@@ -9,7 +9,7 @@ import update_leaderboard as board
 
 class BoardTests(unittest.TestCase):
     def setUp(self):
-        self.data = board.load(board.BOARD)
+        self.data = board.load(board.ROOT / "docs/leaderboard.json")
         self.record = copy.deepcopy(next(r for r in self.data["records"] if r["pr"] == 18))
         self.pr = {"number": 99, "merged_at": "2026-12-02T02:00:00Z", "base": {"ref": "main"},
                    "head": {"sha": "a"*40}, "merge_commit_sha": "b"*40,

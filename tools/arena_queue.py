@@ -37,10 +37,13 @@ def clean(comments, sha):
 
 
 def candidate(pr, files):
-    if (pr['state'] != 'open' or pr['draft'] or pr['base']['ref'] != 'main'
+    if (pr['state'] != 'open' or pr['draft'] or pr['base']['ref'] != 'arena-e2e-1212'
             or pr['base']['repo']['full_name'] != board.REPO or pr['changed_files'] != len(files)
-            or pr['author_association'] in ('OWNER', 'MEMBER', 'COLLABORATOR')
-            or pr['user']['type'] != 'User' or pr['user']['login'].lower() == 'rtl-ai'
+            or pr['author_association'] != 'OWNER'
+            or pr['head']['repo']['full_name'] != board.REPO
+            or pr['head']['ref'] != 'arena-fixture-1212'
+            or [f['filename'] for f in files] != ['submissions/test-only-1212/dot8.sv']
+            or pr['user']['type'] != 'User' or pr['user']['login'].lower() != 'rtl-ai'
             or len(files) not in (1, 2) or any(f['status'] != 'added' for f in files)):
         return False
     paths = {f['filename'] for f in files}
@@ -100,23 +103,23 @@ def ready(n, sha, notify=False):
 
 def run():
     if sys.argv[1] == 'scan':
-        for pr in board.api(ROOT + '/pulls?state=open&base=main&per_page=100'):
+        for pr in board.api(ROOT + '/pulls?state=open&base=arena-e2e-1212&per_page=100'):
             n, sha = pr['number'], pr['head']['sha']
-            if pr['draft'] or pr['user']['login'] == 'rtl-ai' or pr['user']['type'] != 'User':
+            if pr['draft'] or pr['user']['login'] != 'rtl-ai' or pr['user']['type'] != 'User':
                 continue
             if ready(n, sha, True):
                 print('Dispatching reviewed PR', n, sha)
-                subprocess.run(['gh', 'workflow', 'run', 'fast-judge.yml', '--ref', 'main',
+                subprocess.run(['gh', 'workflow', 'run', 'fast-judge.yml', '--ref', 'arena-e2e-1212',
                                 '-f', 'pr_number='+str(n), '-f', 'head_sha='+sha,
                                 '-f', 'accept_reviewed=true'], check=True)
         return
     n, sha = int(os.environ['PR_NUMBER']), os.environ['HEAD_SHA']
     board.require(sys.argv[1] == 'accept' and board.SHA.fullmatch(sha), 'invalid target')
     board.require(ready(n, sha), 'not clean or review stale')
-    board.require(request('/commits/main')['sha'] == os.environ['GITHUB_SHA'], 'base advanced, retry')
+    board.require(request('/commits/arena-e2e-1212')['sha'] == os.environ['GITHUB_SHA'], 'base advanced, retry')
     subprocess.run(['gh', 'pr', 'merge', str(n), '--squash', '--match-head-commit', sha], check=True)
     board.require(request('/pulls/%d' % n)['merged'], 'merge pending')
-    subprocess.run(['gh', 'workflow', 'run', 'arena-board.yml', '--ref', 'main'], check=True)
+    subprocess.run(['gh', 'workflow', 'run', 'arena-board.yml', '--ref', 'arena-e2e-1212'], check=True)
 
 
 if __name__ == '__main__':

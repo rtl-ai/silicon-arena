@@ -16,7 +16,7 @@ def meta(path):
 def notes(ranked_only):
     if not ranked_only:
         return list((ROOT/"submissions").glob("*/SUBMISSION.md"))
-    board = json.loads((ROOT/"docs/leaderboard.json").read_text())
+    board = json.loads((ROOT/"docs/test-leaderboard.json").read_text())
     return [(ROOT/r["path"]).with_name("SUBMISSION.md") for r in board["records"]]
 
 
