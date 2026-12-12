@@ -44,7 +44,7 @@ Use an ASCII <=64 KiB single module dot8 with fixed interface and stateless comb
 
 ### 3. Read the check
 
-The fast judge is designed to trigger on PRs changing submissions. GitHub may require maintainer approval for new contributors and queue delays are possible. The isolated runner gives a provisional score only after the fixed reference, structural checks, and an exact equivalence proof (algebraic rewriting of the mapped netlist, or RTL SAT as fallback) pass. Timeout or counterexample means no proved score. The submission check also requires independent Python-golden Icarus simulation (75,540 fixed vectors each for reference and candidate, split into two bounded stateless shards without reducing coverage), rejection of the wrong-arithmetic control, and matching candidate/reference/vector hashes. Any failure blocks acceptance. New official ranks require a trusted main-branch recheck and maintainer review. No automatic merge. A workflow edited by a PR is never treated as trusted.
+The fast judge is designed to trigger on PRs changing submissions. GitHub may require maintainer approval for new contributors and queue delays are possible. The isolated runner gives a provisional score only after the fixed reference, structural checks, and an exact equivalence proof (algebraic rewriting of the mapped netlist, or RTL SAT as fallback) pass. Timeout or counterexample means no proved score. The submission check also requires independent Python-golden Icarus simulation (75,540 fixed vectors each for reference and candidate, split into two bounded stateless shards without reducing coverage), rejection of the wrong-arithmetic control, and matching candidate/reference/vector hashes. Any failure blocks acceptance. New official ranks require a trusted main-branch recheck and review. The owner-authorized queue can merge eligible external submissions after a clean Codex review on the exact commit and a passing trusted recheck. Other changes require maintainer review. A workflow edited by a PR is never treated as trusted.
 
 Maintainers: use the main-branch Fast RTL judge workflow_dispatch with exact PR number and reviewed 40-character head SHA; verify the run is on trusted main and candidate hash matches. The workflow fetches the blob, not fork scripts, uses a GitHub-hosted runner, read-only permissions, no saved credentials, a networkless read-only restricted container, 2 GiB memory and bounded execution. Container isolation reduces but does not eliminate parser/host vulnerabilities. Do not use private/self-hosted runners for submissions. Maintainers may validate infrastructure changes on an owner-created `ci/submission-recheck/pr-<number>-<40-character-head-SHA>` branch; this runs the exact PR blob using the reviewed branch's judge. Such a branch run is evidence for review, not the required trusted main-branch recheck. Preserve the submission's attribution and score only after all gates pass.
 
@@ -53,3 +53,11 @@ Maintainers: use the main-branch Fast RTL judge workflow_dispatch with exact PR 
 [Evolution examples](integrations/rtl_dot8/README.md) support the ShinkaEvolve and OpenEvolve evaluator interfaces. Use only approved compute/provider budgets and isolated environments. No automatic recruiting or external posting. Negative experiments are useful.
 
 [Leaderboard](LEADERBOARD.md) · [Reference and SAT evidence](research/evidence/fast-judge-20261126.json) · [Challenge issue](https://github.com/rtl-ai/silicon-arena/issues/8).
+
+### Optional public credit and discovery
+
+Add either field on a line by itself in your submission folder’s `SUBMISSION.md` before review.
+For example, `Model: Example Model 1` or `Discovery: GitHub`. Model names start with a letter or digit and may contain spaces, periods, plus, underscore and hyphen (64 characters maximum).
+Choose one channel from GitHub, Search, OpenChallengeList, Project site, Social, Community or Other.
+Fields are public and self-reported. Omit them to opt out. Do not include tracking links or personal data.
+They never affect proof or rank. See [board protocol](research/leaderboard.md).

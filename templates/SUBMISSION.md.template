@@ -22,6 +22,7 @@ Use the fixed rules in research/inference-002.md. Add the measured fast judge ou
 
 Report missing evidence, failed attempts and tool/PDK limitations. Disclose agent model and harness when used. Never present placeholders as submitted scores.
 
-## Optional discovery source
+## Optional public declarations
 
-If you actually found this challenge through an external directory, you may state its URL (for example, `Found via https://openchallengelist.com/c/rtl-ai-silicon-arena-d20cfa656a05f7ad`). Omit this section if not applicable. Do not disclose personal identifiers, tracking data, or unrelated account details.
+See CONTRIBUTING.md for accepted values. Omit both lines unless you want to publish this information.
+Use one line starting with Model followed by a colon and a space, or one starting with Discovery followed by a colon and a space. Never include tracking links.

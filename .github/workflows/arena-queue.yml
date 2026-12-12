@@ -1,0 +1,26 @@
+name: Reviewed external submissions
+on:
+  schedule:
+    - cron: '13 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency: arena-submission-scan
+jobs:
+  scan:
+    if: github.ref == 'refs/heads/main' && github.repository == 'rtl-ai/silicon-arena'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      actions: write
+      checks: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 tools/arena_queue.py scan
+        env:
+          GH_TOKEN: ${{ github.token }}

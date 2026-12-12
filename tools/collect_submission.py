@@ -31,6 +31,12 @@ def main():
         raise SystemExit("exactly one submission folder required")
     candidates=[p for p in paths if p.endswith("/dot8.sv")]
     if len(candidates)!=1: raise SystemExit("missing candidate dot8.sv")
+    for item in paths:
+        entry = git("ls-tree", "-z", a.head, "--", item).decode("ascii").rstrip("\0")
+        if not re.fullmatch(r"100644 blob [0-9a-f]{40}\t" + re.escape(item), entry):
+            raise SystemExit("all submission files must be regular")
+        if int(git("cat-file", "-s", a.head + ":" + item)) > 65536:
+            raise SystemExit("submission file too large")
     path=candidates[0]
     entry=git("ls-tree","-z",a.head,"--",path).decode("ascii").strip("\0")
     if not re.fullmatch(r"100644 blob [0-9a-f]{40}\t"+re.escape(path),entry):
