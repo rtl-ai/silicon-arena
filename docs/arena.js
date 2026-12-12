@@ -30,6 +30,14 @@
     const a = document.createElement("a");
     a.textContent = label; a.href = href; return a;
   }
+  // Voluntary statements predating the structured fields, tied to original PR heads.
+  const disclosures = new Map([
+    ["d1c77e9ce89c0e253b2bfdab98cbc43221432704",31],
+    ["aa918c1c6ddaca372ec33eecbe8aab556a56ff9d",34],
+    ["9c75553d00287e68c0f47f43459f5db43414e982",36],
+    ["03803eaf2d15ed395b56596aae972849f836b98b",38]
+  ]);
+  const credited = r => disclosures.get(r.head_sha) === r.pr;
   function render(records) {
     const fragment = document.createDocumentFragment();
     let rank = 0, last = null;
@@ -42,7 +50,7 @@
       const author = row.insertCell();
       author.append(link(r.author, "https://github.com/" + r.author), document.createElement("br"));
       const model = document.createElement("small");
-      model.textContent = r.model || "Model not recorded"; author.append(model);
+      model.textContent = r.model || (credited(r) ? "OpenAI Codex (self-reported)" : "Model not recorded"); author.append(model);
       const cell = row.insertCell(); cell.className = "num"; cell.textContent = fmt(r.cells);
       const bar = document.createElement("div"), fill = document.createElement("span");
       bar.className = "bar"; fill.style.width = Math.min(100, 100*r.cells/baseline) + "%";
@@ -86,8 +94,9 @@
     }
     for (const r of [...all].sort((a,b)=>a.merged_at.localeCompare(b.merged_at))) {
       const key = r.author.toLowerCase();
-      if (["GitHub","Search","OpenChallengeList","Project site","Social","Community","Other"].includes(r.discovery)
-          && !channels.has(key)) channels.set(key,r.discovery);
+      const channel = r.discovery || (r.pr === 36 && credited(r) ? "OpenChallengeList" : null);
+      if (["GitHub","Search","OpenChallengeList","Project site","Social","Community","Other"].includes(channel)
+          && !channels.has(key)) channels.set(key,channel);
     }
     const refresh = () => render($("scope").selectedIndex ? [...accounts.values()] : all);
     $("scope").onchange = refresh;
@@ -98,6 +107,9 @@
     $("discovery").textContent = channels.size
       ? [...counts].map(([name,count]) => name+" · "+count).join("   /   ")+" — one report per account."
       : "No optional discovery reports yet. Referral traffic cannot identify individual entrants.";
+    if (all.some(r=>r.pr===36 && credited(r))) {
+      $("discovery").append(" ",link("Source · PR #36 ↗",repo+"/pull/36"));
+    }
   }).catch(() => { $("status").textContent = "Verified data unavailable. Check the repository."; });
 
   function experiments(data) {

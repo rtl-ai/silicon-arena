@@ -26,6 +26,33 @@ class AutomationTests(unittest.TestCase):
         self.assertFalse(queue.clean([dict(comment(), user=dict(id=1, type='User'))], sha))
         self.assertFalse(queue.clean([dict(comment(), body=comment()['body'][:91])], sha))
 
+    def test_latest_decisive_review_per_reviewer(self):
+        def review(i, reviewer, state):
+            return dict(id=i, user=dict(id=reviewer), state=state)
+        old = review(1, 1, 'CHANGES_REQUESTED')
+        approve = review(2, 1, 'APPROVED')
+        self.assertFalse(queue.changes_requested([approve, old]))
+        self.assertTrue(queue.changes_requested([old, review(2, 1, 'COMMENTED')]))
+        self.assertTrue(queue.changes_requested([old, approve, review(3, 2, 'CHANGES_REQUESTED')]))
+        self.assertFalse(queue.changes_requested([review(1, 1, 'DISMISSED')]))
+
+    def test_ranked_notes_exclude_unverified_prose(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'docs').mkdir()
+            (root/'docs/leaderboard.json').write_text(json.dumps({'records':[{'path':'submissions/a/dot8.sv'}]}))
+            for name in ('a','b'):
+                folder=root/'submissions'/name
+                folder.mkdir(parents=True)
+                (folder/'SUBMISSION.md').write_text('Unverified prose')
+            import importlib.util
+            if importlib.util.find_spec('yaml') is None:
+                self.skipTest('metadata check needs PyYAML')
+            import check_challenge_standard as standard
+            with patch.object(standard, 'ROOT', root):
+                self.assertEqual(standard.notes(True), [root/'submissions/a/SUBMISSION.md'])
+                self.assertEqual(len(standard.notes(False)), 2)
+
     def test_scope(self):
         pr = dict(state='open', draft=False, base=dict(ref='main', repo=dict(full_name=board.REPO)),
                   author_association='NONE', changed_files=2, user=dict(type='User', login='contributor'))

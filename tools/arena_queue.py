@@ -1,7 +1,6 @@
 """Owner-approved submission-only queue. Never check out or execute PR contents."""
 import json
 import os
-import re
 import subprocess
 import sys
 import time
@@ -49,6 +48,18 @@ def candidate(pr, files):
     return len(rtl) == 1 and paths <= {rtl[0], rtl[0][:-7] + 'SUBMISSION.md'}
 
 
+def changes_requested(reviews):
+    """A later approval supersedes that reviewer's prior change request."""
+    states = {}
+    for r in sorted(reviews, key=lambda item: (item.get('submitted_at') or '', item['id'])):
+        if r['state'] in ('APPROVED', 'CHANGES_REQUESTED'):
+            reviewer = (r.get('user') or {}).get('id')
+            if reviewer is None:
+                return True
+            states[reviewer] = r['state']
+    return 'CHANGES_REQUESTED' in states.values()
+
+
 def ready(n, sha, notify=False):
     path = '/pulls/%d' % n
     pr = request(path)
@@ -68,7 +79,7 @@ def ready(n, sha, notify=False):
             request('/issues/%d/comments' % n, body='@codex review\n\n' + marker)
         return False
     reviews = board.api(ROOT + path + '/reviews?per_page=100')
-    if any(r['state'] == 'CHANGES_REQUESTED' for r in reviews):
+    if changes_requested(reviews):
         return False
     if pr['mergeable'] is not True or pr['mergeable_state'] not in ('clean', 'unstable'):
         return False

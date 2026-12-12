@@ -106,7 +106,7 @@ jobs:
           set -euo pipefail
           python3 tools/update_leaderboard.py render "$RUNNER_TEMP/arena-publish/arena-board-result.json"
           python3 tools/update_leaderboard.py check
-          /usr/bin/python3 tools/check_challenge_standard.py
+          /usr/bin/python3 tools/check_challenge_standard.py --ranked-only
           git add docs/models.json docs/leaderboard.json LEADERBOARD.md 'submissions/*/SUBMISSION.md'
           if git diff --cached --quiet; then echo "No new verified records"; exit 0; fi
           git config user.name 'github-actions[bot]'
