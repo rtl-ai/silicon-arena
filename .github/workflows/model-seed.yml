@@ -116,6 +116,10 @@ jobs:
             harness=(tools/byo_run.py --handle "$HANDLE" --author rtl-ai --attempts "$ATTEMPTS"
                      --model-timeout 1200 --label "$MODEL via $via (scheduled organizer seed run)")
             adapter=(tools/oai_chat.py --base-url "$base" --model "$MODEL" --key-env "$key" --timeout 900)
+            # Bound automatic routing to two requests per unavailable model.
+            if [[ "$PROVIDER" == openrouter && "$PINNED" != true ]]; then
+              adapter+=(--retries 1)
+            fi
             if [ "$PROVIDER" = cloudflare ]; then
               # Non-streamed Workers AI calls kept ending in HTTP 408, retries included
               # (runs 46326394891, 46426158601), so read the reply as a stream. A streamed
@@ -144,17 +148,29 @@ jobs:
           }
           run_model
           # Never mix models or restart a partially judged conversation.
-          if [[ "$PROVIDER" == openrouter && "$PINNED" != true && "$rc" == 1 ]] &&
-             python -c 'import json,sys; a=json.load(open(sys.argv[1]))["attempts"]; sys.exit(a != [{"attempt":1,"status":"model_error","reason":"UnavailableModel"}])' ".arena/byo/$HANDLE/log.json"; then
-            echo "::warning::$MODEL unavailable. Retaining the failed log and trying one other free model."
-            if [[ "$MODEL" == google/gemma-4-26b-a4b-it:free ]]; then
-              MODEL=google/gemma-4-31b-it:free
-            else
-              MODEL=google/gemma-4-26b-a4b-it:free
-            fi
-            HANDLE="rtl-ai-seed-${MODEL%:free}-$(date -u +%Y%m%d)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-            HANDLE="${HANDLE//[\/.]/-}"
-            run_model
+          if [[ "$PROVIDER" == openrouter && "$PINNED" != true ]]; then
+            primary="$MODEL"
+            read -ra routes <<< "$OPENROUTER_MODELS"
+            # Try other families first. Both Gemma pools were saturated in run 48923146398.
+            other=()
+            same=()
+            for route in "${routes[@]}"; do
+              [[ "$route" != "$primary" && "$route" == *:free ]] || continue
+              if [[ "${route%%/*}" == "${primary%%/*}" ]]; then
+                same+=("$route")
+              else
+                other+=("$route")
+              fi
+            done
+            for route in "${other[@]}" "${same[@]}"; do
+              [[ "$rc" == 1 ]] || break
+              python -c 'import json,sys; a=json.load(open(sys.argv[1]))["attempts"]; sys.exit(a != [{"attempt":1,"status":"model_error","reason":"UnavailableModel"}])' ".arena/byo/$HANDLE/log.json" || break
+              echo "::warning::$MODEL unavailable. Retaining its log and trying $route."
+              MODEL="$route"
+              slug=$(echo "${MODEL%:free}" | tr '/.:@' '----' | cut -c1-42)
+              HANDLE="rtl-ai-seed-$slug-$(date -u +%Y%m%d)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+              run_model
+            done
           fi
           echo "handle=$HANDLE" >> "$GITHUB_OUTPUT"
           test -s ".arena/byo/$HANDLE/log.json"
