@@ -5,6 +5,6 @@
 - Record candidate commit, commands, seeds, tool versions, PDK/corner, voltage, temperature, clocks, activity/workload and all evidence. Mark missing measurements as unknown.
 - Run smoke tests, then independent formal equivalence or specified numerical error checks, synthesis and physical evaluation where supported. Neither simulation nor synthesis alone is evidence of silicon signoff.
 - Optimize PPBA, yield-adjusted cost, system cost and quality jointly. Do not report performance without matched precision, workload, utilization, memory capacity and latency.
-- No automatic merges or untrusted PR scripts on secret-bearing runners. Maintainer independently verifies submissions in resource-bounded, isolated infrastructure.
+- Only the owner-authorized submission queue may merge automatically after exact-head Codex review and trusted main verification. Never run untrusted PR scripts on secret-bearing runners. Maintainer independently verifies submissions in resource-bounded, isolated infrastructure.
 - No credentials, employer IP, restricted PDK or paid services without explicit owner permission.
 - Outreach may draft factual milestone announcements and opt-in invitations. Publish only after owner authorization through platform-compliant mechanisms. Do not send unsolicited replies/DMs, automate stars/follows, or manipulate engagement.

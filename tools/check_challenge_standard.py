@@ -2,6 +2,8 @@
 This is a project-side check, not a certification by the external directory.
 Requires PyYAML.
 """
+import argparse
+import json
 from pathlib import Path
 import yaml
 
@@ -11,7 +13,18 @@ def meta(path):
     assert raw.startswith("---\n"), str(path)
     return yaml.safe_load(raw.split("---", 2)[1])
 
+def notes(ranked_only):
+    if not ranked_only:
+        return list((ROOT/"submissions").glob("*/SUBMISSION.md"))
+    board = json.loads((ROOT/"docs/leaderboard.json").read_text())
+    return [(ROOT/r["path"]).with_name("SUBMISSION.md") for r in board["records"]]
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--ranked-only", action="store_true",
+                        help="Check accepted entries independently of pending candidate notes")
+    args = parser.parse_args()
     p = meta(ROOT / "PROBLEM.md")
     assert p["spec"] == "problem.md/v1"
     assert p["name"] and p["submit"]["path"] == "submissions/<handle>/"
@@ -19,8 +32,9 @@ def main():
     assert tracks["inference-002"]["baseline"] == 4069
     assert tracks["inference-002"]["direction"] == "minimize"
     assert all(x["metric"] and x["direction"] in ("minimize", "maximize") for x in tracks.values())
-    entries = list((ROOT/"submissions").glob("*/SUBMISSION.md"))
-    assert entries, "No actual submissions"
+    entries = notes(args.ranked_only)
+    if not args.ranked_only:
+        assert entries, "No actual submissions"
     for entry in entries:
         s = meta(entry)
         assert s["spec"] == "submission.md/v1"

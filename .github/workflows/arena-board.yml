@@ -15,6 +15,10 @@ on:
       - 'tools/update_leaderboard.py'
       - 'docs/leaderboard.json'
       - '.github/workflows/arena-board.yml'
+  workflow_run:
+    workflows: ['Free-model seed run']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '27 4 * * *'
@@ -52,7 +56,7 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 100
     outputs:
       source: ${{ steps.source.outputs.sha }}
     steps:
@@ -81,6 +85,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -90,12 +95,19 @@ jobs:
         with:
           name: arena-board-result
           path: ${{ runner.temp }}/arena-publish
+      - name: Install metadata checker dependency
+        run: /usr/bin/python3 -c 'import yaml' || (sudo apt-get update && sudo apt-get install -y python3-yaml)
+      - name: Refresh sanitized model history from owner runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/model_history.py
       - name: Validate and publish only generated ranking data
         run: |
           set -euo pipefail
           python3 tools/update_leaderboard.py render "$RUNNER_TEMP/arena-publish/arena-board-result.json"
           python3 tools/update_leaderboard.py check
-          git add docs/leaderboard.json LEADERBOARD.md
+          /usr/bin/python3 tools/check_challenge_standard.py --ranked-only
+          git add docs/models.json docs/leaderboard.json LEADERBOARD.md 'submissions/*/SUBMISSION.md'
           if git diff --cached --quiet; then echo "No new verified records"; exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
