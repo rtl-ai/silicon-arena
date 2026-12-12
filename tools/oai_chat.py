@@ -112,6 +112,8 @@ def main(argv=None):
     p.add_argument("--max-tokens", type=int, default=16384)
     p.add_argument("--cloudflare-glm-no-thinking", action="store_true",
                    help="use Cloudflare GLM 4.7 Flash's completion budget and disable thinking")
+    p.add_argument("--cloudflare-no-thinking", action="store_true",
+                   help="disable reasoning for Workers AI Qwen and Gemma")
     p.add_argument("--temperature", type=float, default=0.6)
     p.add_argument("--timeout", type=int, default=900)
     p.add_argument("--retries", type=int, default=4, help="retries on HTTP 408/429/5xx with backoff")
@@ -119,6 +121,9 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.cloudflare_glm_no_thinking and a.model != "@cf/zai-org/glm-4.7-flash":
         p.error("--cloudflare-glm-no-thinking requires @cf/zai-org/glm-4.7-flash")
+    if a.cloudflare_no_thinking and a.model not in {
+            "@cf/qwen/qwen3.8-27b", "@cf/google/gemma-4-26b-a4b-it"}:
+        p.error("--cloudflare-no-thinking requires a supported Workers AI Qwen or Gemma model")
     headers = {"Content-Type": "application/json"}
     if a.key_env:
         key = os.environ.get(a.key_env)
@@ -132,13 +137,18 @@ def main(argv=None):
         body["chat_template_kwargs"] = {"enable_thinking": False}
     else:
         body["max_tokens"] = a.max_tokens
+    if a.cloudflare_no_thinking:
+        body["chat_template_kwargs"] = {"enable_thinking": False}
     if a.stream:
         body["stream"] = True
     req = urllib.request.Request(a.base_url.rstrip("/") + "/chat/completions",
                                  data=json.dumps(body).encode(), headers=headers)
     try:
         reply = post(req, a.timeout, a.retries, stream=a.stream)
-    except urllib.error.HTTPError:
+    except urllib.error.HTTPError as e:
+        # Signal unavailable free routes separately from auth and harness errors.
+        if e.code in (404, 429) and a.model.endswith(":free"):
+            return 75
         # post() printed the code, time and error body; byo_run keeps only the
         # last 300 characters of stderr, which a traceback would fill.
         return 1

@@ -113,10 +113,15 @@ def judge(rtl, workdir, engine, proof_timeout):
         return {"status": "rejected", "reason": str(e) if isinstance(e, fast_judge.Rejected) else type(e).__name__}
 
 
+class UnavailableModel(RuntimeError):
+    """The model adapter exhausted a temporary or unavailable free route."""
+
+
 def call_model(cmd, prompt, timeout):
     p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout)
     if p.returncode != 0:
-        raise RuntimeError("model command exited %d: %s" % (p.returncode, p.stderr.strip()[-300:]))
+        error = UnavailableModel if p.returncode == 75 else RuntimeError
+        raise error("model command exited %d: %s" % (p.returncode, p.stderr.strip()[-300:]))
     return p.stdout
 
 

@@ -283,5 +283,34 @@ class RealJudge(unittest.TestCase):
         self.assertEqual(result["generic_cells"], byo_run.fast_judge.BASELINE)
 
 
+class FreeSeedRecovery(unittest.TestCase):
+    def test_cloudflare_thinking_disabled(self):
+        import io
+        import json
+        import oai_chat
+        for model in ("@cf/qwen/qwen3.8-27b", "@cf/google/gemma-4-26b-a4b-it"):
+            reply = {"choices": [{"message": {"content": "answer"}}]}
+            with mock.patch.object(oai_chat, "post", return_value=reply) as post, \
+                    mock.patch("sys.stdin", io.StringIO("prompt")), mock.patch("sys.stdout"):
+                self.assertEqual(oai_chat.main(["--base-url", "https://example.org", "--model", model,
+                                                "--stream", "--cloudflare-no-thinking"]), 0)
+            body = json.loads(post.call_args.args[0].data)
+            self.assertEqual(body["chat_template_kwargs"], {"enable_thinking": False})
+            self.assertTrue(body["stream"])
+
+    def test_unavailable_free_route_only(self):
+        import io
+        import urllib.error
+        import oai_chat
+        for code, model, expected in [(404, "x:free", 75), (429, "x:free", 75),
+                                      (401, "x:free", 1), (429, "x", 1)]:
+            exc = urllib.error.HTTPError("https://example.org", code, "error", {}, None)
+            with mock.patch.object(oai_chat, "post", side_effect=exc), mock.patch("sys.stdin", io.StringIO()):
+                self.assertEqual(oai_chat.main(["--base-url", "https://example.org", "--model", model]), expected)
+        with mock.patch.object(byo_run.subprocess, "run", return_value=mock.Mock(returncode=75, stderr="")):
+            with self.assertRaises(byo_run.UnavailableModel):
+                byo_run.call_model(["fake"], "prompt", 1)
+
+
 if __name__ == "__main__":
     unittest.main()
