@@ -12,7 +12,8 @@ Reference: **4,069 cells**, original exact signed INT8 dot product, rtl-ai (orga
 
 | Rank | Contributor | Generic cells | Change vs reference | Evidence |
 | ---: | --- | ---: | ---: | --- |
-| 1 | [zcqsaz](https://github.com/zcqsaz) — OpenAI Codex (self-reported) | 1,953 | -52.00% | [PR #18](https://github.com/rtl-ai/silicon-arena/pull/18) · [CI](https://github.com/rtl-ai/silicon-arena/actions/runs/46787436574) · [RTL](https://github.com/rtl-ai/silicon-arena/blob/35a9dd7dcab73e0924c7b5125057a9ee3655e605/submissions/zcqsaz-compressor/dot8.sv) |
+| 1 | [Ahmad-FP](https://github.com/Ahmad-FP) | 1,496 | -63.23% | [PR #39](https://github.com/rtl-ai/silicon-arena/pull/39) · [CI](https://github.com/rtl-ai/silicon-arena/actions/runs/48928217810) · [RTL](https://github.com/rtl-ai/silicon-arena/blob/a1ceafb4491f2b7c339d76eb47430a1a768a135d/submissions/ahmad-fp-booth-floor/dot8.sv) |
+| 2 | [zcqsaz](https://github.com/zcqsaz) — OpenAI Codex (self-reported) | 1,953 | -52.00% | [PR #18](https://github.com/rtl-ai/silicon-arena/pull/18) · [CI](https://github.com/rtl-ai/silicon-arena/actions/runs/46787436574) · [RTL](https://github.com/rtl-ai/silicon-arena/blob/35a9dd7dcab73e0924c7b5125057a9ee3655e605/submissions/zcqsaz-compressor/dot8.sv) |
 
 <!-- arena:end -->
 

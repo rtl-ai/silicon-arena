@@ -4,6 +4,24 @@
   "baseline": 4069,
   "records": [
     {
+      "pr": 39,
+      "author": "Ahmad-FP",
+      "path": "submissions/ahmad-fp-booth-floor/dot8.sv",
+      "merged_at": "2026-12-12T03:59:51Z",
+      "head_sha": "b4147a207b00c7ae27b80d22fff30f1ca1823fd6",
+      "merge_sha": "a1ceafb4491f2b7c339d76eb47430a1a768a135d",
+      "model": null,
+      "rtl_sha256": "b53c36ae80f041035ea897631d275d2766f1185ddf1c6c407d631ca4fb8d442c",
+      "cells": 1496,
+      "ci_run": 48928217810,
+      "judge_sha": "a1ceafb4491f2b7c339d76eb47430a1a768a135d",
+      "vectors": 75540,
+      "vectors_sha256": "10fdd1936a39fbfc1006889a8162b5be347cee37caa02ef5c6c587706f7d3b6a",
+      "reference_sha256": "a41f047a8bebbce72cf331b7fcad1d61d4f9e6e6ff6b854a1cbfbd1a274b3ab5",
+      "exact_proof": true,
+      "negative_control": true
+    },
+    {
       "pr": 18,
       "author": "zcqsaz",
       "path": "submissions/zcqsaz-compressor/dot8.sv",
