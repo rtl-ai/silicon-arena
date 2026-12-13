@@ -1,0 +1,78 @@
+name: A0 devkit evidence
+on:
+  pull_request:
+    paths: ['src/**', 'software/**', 'test/**', 'tests/test_a0_sdk.py', 'tools/check_a0.py', 'manufacturing/**', 'info.yaml', 'upstream/**', '.gitmodules', '.github/workflows/a0-devkit.yml']
+  push:
+    branches: [main]
+    paths: ['src/**', 'software/**', 'test/**', 'tests/test_a0_sdk.py', 'tools/check_a0.py', 'manufacturing/**', 'info.yaml', 'upstream/**', '.gitmodules', '.github/workflows/a0-devkit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: a0-devkit-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  rtl-system:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify accepted RTL bytes and real submodule pins
+        run: python3 tools/check_a0.py
+      - name: Install independent simulator
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned simulation dependencies
+        run: python -m pip install -r test/requirements.txt
+      - name: SDK and pin-level RTL tests
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests -p test_a0_sdk.py -v
+          python -m py_compile software/arena_a0.py software/tt_devkit.py
+          cd test
+          make
+          python -m cocotb_tools.check_results results.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a0-rtl-system
+          path: |
+            test/results.xml
+            test/tb.fst
+  gds:
+    needs: rtl-system
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 tools/check_a0.py
+      - name: Official Tiny Tapeout SKY130 hardening flow
+        uses: TinyTapeout/tt-gds-action@df73a1e7b52e940423ff55f9354b2b8140d38cb7
+        with:
+          tools-ref: 01145c35bd99e27b4b7499883aca2d238b9b8077
+          pdk: sky130A
+          librelane-version: '3.0.14'
+  precheck:
+    needs: gds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: TinyTapeout/tt-gds-action/precheck@df73a1e7b52e940423ff55f9354b2b8140d38cb7
+        with:
+          tools-ref: 01145c35bd99e27b4b7499883aca2d238b9b8077
+  gate-level:
+    needs: gds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: TinyTapeout/tt-gds-action/gl_test@df73a1e7b52e940423ff55f9354b2b8140d38cb7
