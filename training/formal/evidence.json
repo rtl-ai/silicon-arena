@@ -1,0 +1,84 @@
+{
+  "rtl_sha256": "d9a2da107f51b7935020c57bf0ac5bbc4b8b5d14603b8dc4acdaaf60e2aef805",
+  "harness_sha256": "3a4c50c9b3a8ff8c24ea70a8331d68ec24e3a2dd473e1a41f40c8db4f5fcfa7e",
+  "script_sha256": "2a6d36eee62d7b5fc7a9106ff19b2938fe94d1b508559d699fbd72df51659961",
+  "tools": {
+    "yowasp-yosys": "0.33.0.0.post574",
+    "yowasp-runtime": "1.96",
+    "wasmtime": "47.0.1"
+  },
+  "product_mismatch": "UNSAT",
+  "single_edge_mismatch": "UNSAT",
+  "replayed_sat_counterexamples": {
+    "add": {
+      "prior": 0,
+      "reset": 0,
+      "clear": 0,
+      "enable": 1,
+      "activation": 6,
+      "gradient": 0,
+      "expected": 0,
+      "observed": 6
+    },
+    "unsigned": {
+      "prior": -1427763850,
+      "reset": 0,
+      "clear": 0,
+      "enable": 1,
+      "activation": 27,
+      "gradient": -121,
+      "expected": -1427767117,
+      "observed": -1427701581
+    },
+    "priority": {
+      "prior": 0,
+      "reset": 1,
+      "clear": 0,
+      "enable": 1,
+      "activation": -128,
+      "gradient": -128,
+      "expected": 0,
+      "observed": 16384
+    },
+    "drop_clear": {
+      "prior": 0,
+      "reset": 0,
+      "clear": 1,
+      "enable": 1,
+      "activation": 64,
+      "gradient": 64,
+      "expected": 0,
+      "observed": 4096
+    },
+    "hold": {
+      "prior": 0,
+      "reset": 0,
+      "clear": 0,
+      "enable": 0,
+      "activation": 1,
+      "gradient": 16,
+      "expected": 0,
+      "observed": 16
+    },
+    "floor": {
+      "prior": -2147483648,
+      "reset": 0,
+      "clear": 0,
+      "enable": 1,
+      "activation": 19,
+      "gradient": -33,
+      "expected": 2147483021,
+      "observed": -2147483648
+    },
+    "clip": {
+      "prior": 2147483647,
+      "reset": 0,
+      "clear": 0,
+      "enable": 1,
+      "activation": 33,
+      "gradient": 39,
+      "expected": -2147482362,
+      "observed": 2147483647
+    }
+  }
+}
