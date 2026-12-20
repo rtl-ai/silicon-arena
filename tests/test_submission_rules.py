@@ -187,6 +187,10 @@ class CollectSubmissionTests(unittest.TestCase):
                     good.replace("spec: submission.md/v1", "spec: v2"),
                     good.replace("code: ./", "code: ./\nspec: v2"),           # repeated key, YAML keeps last
                     good.replace("problem: ../../PROBLEM.md", "problem: x.md"),
+                    good.replace("problem: ../../PROBLEM.md", 'problem: "tmp\\0/../../../PROBLEM.md"'),
+                    good.replace("problem: ../../PROBLEM.md", "problem: ./../../PROBLEM.md"),
+                    good.replace("    value: 1500", "    value: .inf"),
+                    good.replace("    value: 1500", "    value: .nan"),
                     good.replace("author: a\n", ""),
                     good.replace("author: a", "author: null"),
                     good.replace("author: a", "author: ''"),
@@ -285,6 +289,17 @@ class BoardTests(unittest.TestCase):
         board.validate(dict(self.record, effort="xhigh"))
         with self.assertRaises(ValueError):
             board.validate(dict(self.record, effort="[x](https://e.com)"))
+
+    def test_crlf_note_keeps_single_header(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp, patch.object(board, "ROOT", Path(tmp)):
+            note = Path(tmp) / "submissions/x-1/SUBMISSION.md"
+            note.parent.mkdir(parents=True)
+            note.write_bytes(NOTE.replace("\n", "\r\n").encode())
+            before = note.read_bytes()
+            board.complete_notes([dict(path="submissions/x-1/dot8.sv", pr=60, author="a", cells=1,
+                                       merged_at="2026-12-21T00:00:00Z", ci_run=1)])
+            self.assertEqual(note.read_bytes(), before)
 
     def test_table_shows_effort_only_when_present(self):
         self.assertNotIn("effort", board.table([self.record]))

@@ -8,8 +8,8 @@ v1_problem() is the single v1 header check. collect_submission.py applies it to 
 PRs and check_challenge_standard.py applies it to every note on main, so a note that
 passes intake cannot fail qualification after merge.
 """
+import math
 from pathlib import Path
-import posixpath
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,8 +87,9 @@ def v1_problem(text, tracks=None):
         return "v1 header needs spec: submission.md/v1"
     if not (s.get("author") or s.get("authors")):
         return "v1 header needs author"
-    problem = s.get("problem")
-    if not isinstance(problem, str) or posixpath.normpath(posixpath.join("submissions/x", problem)) != "PROBLEM.md":
+    # Canonical string only: every note uses it, and any other spelling can make
+    # qualification's Path.resolve() disagree or raise (e.g. an embedded NUL).
+    if s.get("problem") != "../../PROBLEM.md":
         return "v1 header needs problem: ../../PROBLEM.md"
     results = s.get("results")
     if not results or not isinstance(results, list):
@@ -97,6 +98,6 @@ def v1_problem(text, tracks=None):
         if not isinstance(r, dict) or r.get("track") not in tracks:
             return "v1 results need track: " + "/".join(sorted(tracks))
         v = r.get("value")
-        if not isinstance(v, (int, float)) or isinstance(v, bool):
-            return "v1 results need a numeric measured value"
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v):
+            return "v1 results need a finite numeric measured value"
     return None
