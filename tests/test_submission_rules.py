@@ -219,8 +219,11 @@ class CollectSubmissionTests(unittest.TestCase):
     def test_qualification_uses_the_same_check(self):
         import check_challenge_standard as qual
         self.assertIs(qual.submission_meta.v1_problem, meta.v1_problem)
-        for note in sorted((ROOT / "submissions").glob("*/SUBMISSION.md")):
-            self.assertIsNone(meta.v1_problem(note.read_text(encoding="utf-8")), note)
+        # Ranked notes have a published header; pending merged notes may not yet,
+        # so only ranked ones are asserted, in qualification's lenient mode.
+        for r in board.load(board.BOARD)["records"]:
+            note = (ROOT / r["path"]).with_name("SUBMISSION.md")
+            self.assertIsNone(meta.v1_problem(note.read_text(encoding="utf-8"), strict=False), note)
 
     def test_new_pr_note_must_be_utf8(self):
         with self.assertRaises(SystemExit):
@@ -311,6 +314,18 @@ class BoardTests(unittest.TestCase):
                 board.complete_notes([dict(path="submissions/x-1/dot8.sv", pr=60, author="a", cells=1,
                                            merged_at="2026-12-21T00:00:00Z", ci_run=1)])
                 self.assertEqual(note.read_bytes(), before, repr(eol))
+            # A legacy non-v1 block with CRLF still gets the generated header, as before.
+            for legacy in (b"---\r\nModel: Legacy\r\n---\r\n", b"---\rModel: Legacy\r---\r"):
+                note.write_bytes(legacy)
+                board.complete_notes([dict(path="submissions/x-1/dot8.sv", pr=60, author="a", cells=1,
+                                           merged_at="2026-12-21T00:00:00Z", ci_run=1)])
+                out = note.read_bytes()
+                self.assertTrue(out.startswith(b"---\nspec: submission.md/v1\n") and out.endswith(legacy))
+            # And an LF note that opens with --- is left alone, exactly as before this PR.
+            note.write_bytes(b"---\nModel: Legacy\n---\n")
+            board.complete_notes([dict(path="submissions/x-1/dot8.sv", pr=60, author="a", cells=1,
+                                       merged_at="2026-12-21T00:00:00Z", ci_run=1)])
+            self.assertEqual(note.read_bytes(), b"---\nModel: Legacy\n---\n")
 
     def test_table_shows_effort_only_when_present(self):
         self.assertNotIn("effort", board.table([self.record]))
