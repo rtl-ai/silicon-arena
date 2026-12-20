@@ -206,6 +206,16 @@ class CollectSubmissionTests(unittest.TestCase):
         # Grandfathered PRs keep the old behaviour.
         self.assertEqual(self.run_check(49, "---\n" + FULL + "---\n"), "submissions/x-1/dot8.sv")
 
+    def test_qualification_is_not_stricter_for_legacy_notes(self):
+        # Grandfathered notes passed the old qualification; merging them must not fail now.
+        for legacy in (NOTE.replace("problem: ../../PROBLEM.md", "problem: ./../../PROBLEM.md"),
+                       NOTE.replace("    value: 1500", "    value: .inf")):
+            self.assertIsNone(meta.v1_problem(legacy, strict=False))
+            self.assertIsNotNone(meta.v1_problem(legacy))
+        # Strict intake is a superset: anything it accepts, qualification accepts.
+        self.assertIsNone(meta.v1_problem(NOTE, strict=False))
+        self.assertIsNotNone(meta.v1_problem(FULL, strict=False))
+
     def test_qualification_uses_the_same_check(self):
         import check_challenge_standard as qual
         self.assertIs(qual.submission_meta.v1_problem, meta.v1_problem)
@@ -295,11 +305,12 @@ class BoardTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(board, "ROOT", Path(tmp)):
             note = Path(tmp) / "submissions/x-1/SUBMISSION.md"
             note.parent.mkdir(parents=True)
-            note.write_bytes(NOTE.replace("\n", "\r\n").encode())
-            before = note.read_bytes()
-            board.complete_notes([dict(path="submissions/x-1/dot8.sv", pr=60, author="a", cells=1,
-                                       merged_at="2026-12-21T00:00:00Z", ci_run=1)])
-            self.assertEqual(note.read_bytes(), before)
+            for eol in ("\r\n", "\r"):
+                note.write_bytes(NOTE.replace("\n", eol).encode())
+                before = note.read_bytes()
+                board.complete_notes([dict(path="submissions/x-1/dot8.sv", pr=60, author="a", cells=1,
+                                           merged_at="2026-12-21T00:00:00Z", ci_run=1)])
+                self.assertEqual(note.read_bytes(), before, repr(eol))
 
     def test_table_shows_effort_only_when_present(self):
         self.assertNotIn("effort", board.table([self.record]))

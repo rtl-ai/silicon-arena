@@ -71,8 +71,14 @@ def problem_tracks():
     return {t["id"] for t in header((ROOT / "PROBLEM.md").read_text(encoding="utf-8"))["tracks"]}
 
 
-def v1_problem(text, tracks=None):
-    """Return why a note fails the submission.md/v1 contract, or None."""
+def v1_problem(text, tracks=None, strict=True):
+    """Return why a note fails the submission.md/v1 contract, or None.
+
+    strict=True is PR intake for new submissions. strict=False is qualification on
+    main: exactly the checks it has always made (its own resolve() check on problem
+    stays in check_challenge_standard.py), so grandfathered notes are never held to
+    newer rules after merge. Every note strict accepts, non-strict accepts.
+    """
     try:
         s = header(text)
     except ImportError:
@@ -87,9 +93,9 @@ def v1_problem(text, tracks=None):
         return "v1 header needs spec: submission.md/v1"
     if not (s.get("author") or s.get("authors")):
         return "v1 header needs author"
-    # Canonical string only: every note uses it, and any other spelling can make
+    # Strict: canonical string only. Every note uses it, and another spelling can make
     # qualification's Path.resolve() disagree or raise (e.g. an embedded NUL).
-    if s.get("problem") != "../../PROBLEM.md":
+    if not isinstance(s.get("problem"), str) or (strict and s["problem"] != "../../PROBLEM.md"):
         return "v1 header needs problem: ../../PROBLEM.md"
     results = s.get("results")
     if not results or not isinstance(results, list):
@@ -98,6 +104,6 @@ def v1_problem(text, tracks=None):
         if not isinstance(r, dict) or r.get("track") not in tracks:
             return "v1 results need track: " + "/".join(sorted(tracks))
         v = r.get("value")
-        if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v):
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or (strict and not math.isfinite(v)):
             return "v1 results need a finite numeric measured value"
     return None

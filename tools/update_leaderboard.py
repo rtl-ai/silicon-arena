@@ -293,7 +293,7 @@ def complete_notes(records):
         note = ROOT / r["path"][:-7] / "SUBMISSION.md"
         require(not note.is_symlink() and note.resolve().is_relative_to(ROOT.resolve()), "unsafe note")
         raw = note.read_bytes() if note.exists() else b""
-        if raw.replace(b"\r\n", b"\n").startswith(b"---\n"):
+        if raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n").startswith(b"---\n"):
             continue
         header = ("---\nspec: submission.md/v1\nproblem: ../../PROBLEM.md\n"
                   "title: Verified Inference-002 submission PR #{pr}\nauthor: '{author}'\n"
