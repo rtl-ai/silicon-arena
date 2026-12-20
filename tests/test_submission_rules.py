@@ -202,12 +202,16 @@ class CollectSubmissionTests(unittest.TestCase):
                     good.replace("title: t", "title: [unclosed"),
                     good.replace("title: t", "title: a---b"),              # qualification splits on ---
                     good.replace("track: inference-002", "track: [inference-002]"),
+                    good.replace("    value: 1500", "    value: !!int"),           # malformed typed scalar
                     good.replace("\n", "\r\n"),                             # the publisher detects headers by LF
                     good.replace("\n", "\r")):
             with self.assertRaises(SystemExit, msg=repr(bad[:60])):
                 self.run_check(meta.REQUIRED_AFTER_PR + 1, bad)
         # Grandfathered PRs keep the old behaviour.
         self.assertEqual(self.run_check(49, "---\n" + FULL + "---\n"), "submissions/x-1/dot8.sv")
+
+    def test_huge_integer_is_a_number_not_a_crash(self):
+        self.assertIsNone(meta.v1_problem(NOTE.replace("    value: 1500", "    value: 1" + "0" * 309)))
 
     def test_qualification_is_not_stricter_for_legacy_notes(self):
         # Grandfathered notes passed the old qualification; merging them must not fail now.

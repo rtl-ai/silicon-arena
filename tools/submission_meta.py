@@ -63,7 +63,7 @@ def header(text):
         raise ValueError("needs the v1 header, starting with a --- line")
     try:
         return yaml.safe_load(text.split("---", 2)[1])
-    except yaml.YAMLError:
+    except Exception:  # YAMLError, or a constructor error on a malformed typed scalar
         raise ValueError("v1 header is not valid YAML")
 
 
@@ -107,6 +107,6 @@ def v1_problem(text, tracks=None, strict=True):
         if not isinstance(r, dict) or not isinstance(r.get("track"), str) or r["track"] not in tracks:
             return "v1 results need track: " + "/".join(sorted(tracks))
         v = r.get("value")
-        if not isinstance(v, (int, float)) or isinstance(v, bool) or (strict and not math.isfinite(v)):
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or (strict and isinstance(v, float) and not math.isfinite(v)):
             return "v1 results need a finite numeric measured value"
     return None
