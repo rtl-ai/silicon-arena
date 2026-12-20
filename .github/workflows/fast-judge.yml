@@ -5,7 +5,7 @@ on:
     paths: ['submissions/**']
   push:
     branches: [main, feat/fast-judge-20261126, 'ci/submission-recheck/**']
-    paths: ['tools/fast_judge.py','tools/collect_submission.py','tools/verify_kernels.py','judge/**','integrations/**','candidates/inference/**','.github/workflows/fast-judge.yml']
+    paths: ['tools/fast_judge.py','tools/collect_submission.py','tools/submission_meta.py','tools/verify_kernels.py','judge/**','integrations/**','candidates/inference/**','.github/workflows/fast-judge.yml']
   workflow_dispatch:
     inputs:
       accept_reviewed:
@@ -75,7 +75,7 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
           test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
-          python3 tools/collect_submission.py --head "$HEAD_SHA" --base "$BASE_SHA" --out "$RUNNER_TEMP/arena-input"
+          python3 tools/collect_submission.py --pr "$PR_NUMBER" --head "$HEAD_SHA" --base "$BASE_SHA" --out "$RUNNER_TEMP/arena-input"
           sha256sum "$RUNNER_TEMP/arena-input/candidate.sv"
           echo "Checked PR #$PR_NUMBER at $HEAD_SHA against trusted checkout $(git rev-parse HEAD)"
       - name: Structural checks, fixed synthesis and exact equivalence

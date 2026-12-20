@@ -16,7 +16,8 @@ PROVED = {"status": "proved", "proof": "algebraic rewriting ...", "generic_cells
 
 def args(**kw):
     base = dict(handle="t-fake-1", label="fake model", author=None, attempts=3, model_timeout=5,
-                engine="wasm", proof_timeout=10, model_cmd=["fake"], compact_rtl=False)
+                engine="wasm", proof_timeout=10, model_cmd=["fake"], compact_rtl=False,
+                effort="unknown", discovery=None)
     base.update(kw)
     return mock.Mock(**base)
 
@@ -78,6 +79,22 @@ class Loop(unittest.TestCase):
         self.assertIn("REJECTED - no module dot8", prompts[1])
         self.assertIn("Best proved so far: 3900", prompts[2])
         self.assertEqual(sorted(p.name for p in out.iterdir()), ["SUBMISSION.md", "dot8.sv"])
+
+    def test_writes_required_metadata_fields(self):
+        sys.path.insert(0, str(Path(byo_run.__file__).parent))
+        import submission_meta
+        with mock.patch.object(byo_run, "judge", lambda *a: dict(PROVED, generic_cells=3900)):
+            self.assertEqual(byo_run.run(args(attempts=1, effort="high", discovery="GitHub"), lambda *a: "```systemverilog\n%s\n```" % GOOD), 0)
+        md = (self.tmp / "submissions/t-fake-1/SUBMISSION.md").read_text()
+        self.assertEqual(submission_meta.fields(md), dict(model="fake model", effort="high", discovery="GitHub"))
+
+    def test_missing_discovery_is_left_for_the_submitter(self):
+        sys.path.insert(0, str(Path(byo_run.__file__).parent))
+        import submission_meta
+        with mock.patch.object(byo_run, "judge", lambda *a: dict(PROVED, generic_cells=3900)):
+            self.assertEqual(byo_run.run(args(attempts=1), lambda *a: "```systemverilog\n%s\n```" % GOOD), 0)
+        md = (self.tmp / "submissions/t-fake-1/SUBMISSION.md").read_text()
+        self.assertEqual(submission_meta.missing(md), ["Discovery"])
 
     def test_nothing_written_without_proof(self):
         with mock.patch.object(byo_run, "judge", lambda *a: {"status": "rejected", "reason": "x"}):
