@@ -81,7 +81,7 @@ def v1_problem(text, tracks=None, strict=True):
     """
     if strict and "\r" in text:
         # The publisher recognizes an existing header only by a b"---\n" opening.
-        return "must use LF line endings"
+        return "must use LF line endings (for example, git config core.autocrlf input, then re-add the file)"
     try:
         s = header(text)
     except ImportError:
