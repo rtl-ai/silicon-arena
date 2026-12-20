@@ -44,7 +44,10 @@ def check(head, base, pr):
     if not 0<size<=65536: raise SystemExit("candidate size outside bounds")
     if submission_meta.required(pr):
         note=path[:-len("dot8.sv")]+"SUBMISSION.md"
-        text=git("show",head+":"+note).decode("utf-8","replace") if note in paths else ""
+        try:
+            text=git("show",head+":"+note).decode("utf-8") if note in paths else ""
+        except UnicodeDecodeError:
+            raise SystemExit("SUBMISSION.md must be valid UTF-8 text")
         absent=submission_meta.missing(text)
         if absent:
             raise SystemExit("SUBMISSION.md must declare "+", ".join(absent)+

@@ -91,6 +91,7 @@ class Repo:
 
     def __init__(self, tmp, files, base_files=None):
         self.root = Path(tmp)
+        self.root.mkdir(parents=True, exist_ok=True)
         git(self.root, "init", "-q", "-b", "main")
         git(self.root, "config", "user.email", "t@example.com")
         git(self.root, "config", "user.name", "t")
@@ -158,6 +159,10 @@ class CollectSubmissionTests(unittest.TestCase):
         for note in notes:
             self.assertEqual(self.run_check(31, note.read_text(encoding="utf-8")), "submissions/x-1/dot8.sv")
 
+    def test_new_pr_note_must_be_utf8(self):
+        with self.assertRaises(SystemExit):
+            self.run_check(meta.REQUIRED_AFTER_PR + 1, FULL.encode() + b"\xff\xfe\n")
+
     def test_path_rules_unchanged(self):
         with tempfile.TemporaryDirectory() as tmp, inside(tmp):
             repo = Repo(tmp, {"submissions/x-1/dot8.sv": "m\n", "tools/x.py": "x\n"})
@@ -193,6 +198,18 @@ class CollectTrainingTests(unittest.TestCase):
         for files in cases:
             with self.assertRaises(SystemExit, msg=str(list(files))):
                 self.manifest(files)
+
+    def test_existing_folder_rejected(self):
+        # Adding a file to a training folder already on the base would let a PR
+        # extend someone else's merged proof; the folder must be new.
+        base = {"training/gradient_accumulator.sv": "module m; endmodule\n",
+                "training/formal/README.md": "merged\n"}
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Repo(tmp, {"training/formal/extra.py": "x\n"}, base_files=base)
+            with self.assertRaises(SystemExit):
+                collect_training.check(repo.head, repo.base, cwd=repo.root)
+            ok = Repo(tmp + "/b", {"training/other/extra.py": "x\n"}, base_files=base)
+            self.assertEqual(collect_training.check(ok.head, ok.base, cwd=ok.root)["status"], "structure-ok")
 
     def test_symlink_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:

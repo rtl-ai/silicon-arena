@@ -41,6 +41,10 @@ def check(head, base, cwd=None):
         files.append(path)
     if len(folders) != 1 or len(files) > MAX_FILES:
         raise SystemExit("exactly one training folder with at most %d files required" % MAX_FILES)
+    folder = "training/" + folders.pop()
+    for ref in (base, merge_base):
+        if git("ls-tree", "-z", ref, "--", folder):
+            raise SystemExit("the training folder must be new; %s already exists" % folder)
     manifest = []
     for path in sorted(files):
         entry = git("ls-tree", "-z", head, "--", path).decode("ascii").rstrip("\0")

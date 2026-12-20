@@ -4,7 +4,7 @@ on:
     paths: ['tools/collect_submission.py','tools/collect_training.py','tools/submission_meta.py','tools/update_leaderboard.py','tools/byo_run.py','tests/test_submission_rules.py','tests/test_byo_run.py','.github/workflows/fast-judge.yml','.github/workflows/training-check.yml','.github/workflows/submission-rules.yml']
   push:
     branches: [main]
-    paths: ['tools/collect_submission.py','tools/collect_training.py','tools/submission_meta.py','tests/test_submission_rules.py','.github/workflows/submission-rules.yml']
+    paths: ['tools/collect_submission.py','tools/collect_training.py','tools/submission_meta.py','tools/update_leaderboard.py','tools/byo_run.py','tests/test_submission_rules.py','tests/test_byo_run.py','.github/workflows/submission-rules.yml']
 permissions:
   contents: read
 jobs:
