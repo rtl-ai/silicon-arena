@@ -2,7 +2,7 @@
 spec: submission.md/v1
 problem: ../../PROBLEM.md
 title: REPLACE_WITH_TITLE
-author: REPLACE_WITH_GITHUB_HANDLE
+author: 'REPLACE_WITH_GITHUB_HANDLE'
 date: YYYY-MM-DD
 results:
   - track: inference-002

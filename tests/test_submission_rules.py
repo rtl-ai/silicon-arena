@@ -210,6 +210,14 @@ class CollectSubmissionTests(unittest.TestCase):
         # Grandfathered PRs keep the old behaviour.
         self.assertEqual(self.run_check(49, "---\n" + FULL + "---\n"), "submissions/x-1/dot8.sv")
 
+    def test_yaml_aliases_rejected_at_intake(self):
+        # Shared containers via anchors/aliases make a depth walk explode; no note uses them.
+        fan = "code: ./\nl0: &a0 [0]\n" + "".join(
+            "l%d: &a%d [%s]\n" % (i, i, ", ".join(["*a%d" % (i - 1)] * 9)) for i in range(1, 8))
+        note = NOTE.replace("code: ./\n", fan)
+        self.assertIn("alias", str(meta.v1_problem(note)))
+        self.assertFalse(meta.too_deep([[1]] * 3))
+
     def test_huge_integer_is_a_number_not_a_crash(self):
         self.assertIsNone(meta.v1_problem(NOTE.replace("    value: 1500", "    value: 1" + "0" * 309)))
 
@@ -239,7 +247,7 @@ class CollectSubmissionTests(unittest.TestCase):
             deep = NOTE.replace("code: ./", "code: ./\nextra: " + "[" * depth + "0" + "]" * depth)
             with self.assertRaises(SystemExit):
                 self.run_check(meta.REQUIRED_AFTER_PR + 1, deep)
-            self.assertIn("nested", str(meta.v1_problem(deep)) if depth == 12 else "nested")
+            self.assertIsNotNone(meta.v1_problem(deep))
         shallow = NOTE.replace("code: ./", "code: ./\nextra: {a: [1, {b: 2}]}")
         self.assertEqual(self.run_check(meta.REQUIRED_AFTER_PR + 1, shallow), "submissions/x-1/dot8.sv")
 

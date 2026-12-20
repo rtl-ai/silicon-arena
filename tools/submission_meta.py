@@ -72,14 +72,27 @@ MAX_DEPTH = 8
 
 def too_deep(obj, limit=MAX_DEPTH):
     """Iterative nesting depth check; never recurses."""
-    stack = [(obj, 1)]
+    stack, seen = [(obj, 1)], set()
     while stack:
         item, depth = stack.pop()
         if isinstance(item, (dict, list)):
             if depth > limit:
                 return True
+            if (id(item), depth) in seen:
+                continue  # shared container already walked at this depth
+            seen.add((id(item), depth))
             stack.extend((v, depth + 1) for v in (item.values() if isinstance(item, dict) else item))
     return False
+
+
+def uses_aliases(text):
+    """True if the header has YAML anchors or aliases (linear token scan, no build)."""
+    try:
+        import yaml
+        block = normalize(text).split("---", 2)[1]
+        return any(isinstance(t, (yaml.AliasToken, yaml.AnchorToken)) for t in yaml.scan(block))
+    except Exception:
+        return False  # the parse step reports malformed YAML
 
 
 def flow_depth(text):
@@ -109,6 +122,8 @@ def v1_problem(text, tracks=None, strict=True):
     if strict and "\r" in text:
         # The publisher recognizes an existing header only by a b"---\n" opening.
         return "must use LF line endings (for example, git config core.autocrlf input, then re-add the file)"
+    if strict and uses_aliases(text):
+        return "v1 header must not use YAML anchors or aliases"
     if strict and flow_depth(text.split("---", 2)[1] if text.count("---") >= 2 else text) > MAX_DEPTH:
         # Deep nesting parses here but can exhaust the stack in a deeper caller later.
         return "v1 header is too deeply nested"
