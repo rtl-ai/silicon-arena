@@ -294,9 +294,7 @@ def complete_notes(records):
         require(not note.is_symlink() and note.resolve().is_relative_to(ROOT.resolve()), "unsafe note")
         raw = note.read_bytes() if note.exists() else b""
         if raw.startswith(b"---\n"):
-            continue  # unchanged legacy rule for LF notes
-        if raw.startswith(b"---\r") and submission_meta.v1_problem(raw.decode("utf-8", "replace"), strict=False) is None:
-            continue  # a valid v1 header written with CRLF or CR line endings
+            continue
         header = ("---\nspec: submission.md/v1\nproblem: ../../PROBLEM.md\n"
                   "title: Verified Inference-002 submission PR #{pr}\nauthor: '{author}'\n"
                   "date: {day}\nresults:\n  - track: inference-002\n    value: {cells}\ncode: ./\n---\n\n"

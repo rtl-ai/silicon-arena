@@ -79,6 +79,9 @@ def v1_problem(text, tracks=None, strict=True):
     stays in check_challenge_standard.py), so grandfathered notes are never held to
     newer rules after merge. Every note strict accepts, non-strict accepts.
     """
+    if strict and "\r" in text:
+        # The publisher recognizes an existing header only by a b"---\n" opening.
+        return "must use LF line endings"
     try:
         s = header(text)
     except ImportError:
@@ -101,7 +104,7 @@ def v1_problem(text, tracks=None, strict=True):
     if not results or not isinstance(results, list):
         return "v1 header needs results"
     for r in results:
-        if not isinstance(r, dict) or r.get("track") not in tracks:
+        if not isinstance(r, dict) or not isinstance(r.get("track"), str) or r["track"] not in tracks:
             return "v1 results need track: " + "/".join(sorted(tracks))
         v = r.get("value")
         if not isinstance(v, (int, float)) or isinstance(v, bool) or (strict and not math.isfinite(v)):

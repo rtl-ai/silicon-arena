@@ -180,7 +180,7 @@ class CollectSubmissionTests(unittest.TestCase):
         # as soon as a submission merges, so intake applies the very same v1 check.
         good = NOTE
         for ok in (good, good.replace("    value: 1500", "    value: 1500 # measured"),
-                   good.replace("author: a", "authors: [a, b]"), good.replace("\n", "\r\n")):
+                   good.replace("author: a", "authors: [a, b]")):
             self.assertEqual(self.run_check(meta.REQUIRED_AFTER_PR + 1, ok), "submissions/x-1/dot8.sv")
         for bad in (FULL,                                                   # no header at all
                     "---\n" + FULL + "---\n",
@@ -200,7 +200,10 @@ class CollectSubmissionTests(unittest.TestCase):
                     good.replace("track: inference-002", "track: other"),
                     good.replace("results:\n  - track: inference-002\n    value: 1500", "results: []"),
                     good.replace("title: t", "title: [unclosed"),
-                    good.replace("title: t", "title: a---b")):             # qualification splits on ---
+                    good.replace("title: t", "title: a---b"),              # qualification splits on ---
+                    good.replace("track: inference-002", "track: [inference-002]"),
+                    good.replace("\n", "\r\n"),                             # the publisher detects headers by LF
+                    good.replace("\n", "\r")):
             with self.assertRaises(SystemExit, msg=repr(bad[:60])):
                 self.run_check(meta.REQUIRED_AFTER_PR + 1, bad)
         # Grandfathered PRs keep the old behaviour.
@@ -303,19 +306,20 @@ class BoardTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             board.validate(dict(self.record, effort="[x](https://e.com)"))
 
-    def test_crlf_note_keeps_single_header(self):
+    def test_publisher_header_rule_unchanged(self):
+        # Intake rejects CR line endings for new notes, so the publisher keeps its
+        # exact pre-PR rule: skip only a note that opens with b"---\n".
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as tmp, patch.object(board, "ROOT", Path(tmp)):
             note = Path(tmp) / "submissions/x-1/SUBMISSION.md"
             note.parent.mkdir(parents=True)
-            for eol in ("\r\n", "\r"):
-                note.write_bytes(NOTE.replace("\n", eol).encode())
-                before = note.read_bytes()
-                board.complete_notes([dict(path="submissions/x-1/dot8.sv", pr=60, author="a", cells=1,
-                                           merged_at="2026-12-21T00:00:00Z", ci_run=1)])
-                self.assertEqual(note.read_bytes(), before, repr(eol))
-            # A legacy non-v1 block with CRLF still gets the generated header, as before.
-            for legacy in (b"---\r\nModel: Legacy\r\n---\r\n", b"---\rModel: Legacy\r---\r"):
+            note.write_bytes(NOTE.encode())
+            board.complete_notes([dict(path="submissions/x-1/dot8.sv", pr=60, author="a", cells=1,
+                                       merged_at="2026-12-21T00:00:00Z", ci_run=1)])
+            self.assertEqual(note.read_bytes(), NOTE.encode())
+            # Legacy CRLF/CR blocks still get the generated header, as before.
+            for legacy in (b"---\r\nModel: Legacy\r\n---\r\n", b"---\rModel: Legacy\r---\r",
+                           NOTE.replace("\n", "\r\n").encode()):
                 note.write_bytes(legacy)
                 board.complete_notes([dict(path="submissions/x-1/dot8.sv", pr=60, author="a", cells=1,
                                            merged_at="2026-12-21T00:00:00Z", ci_run=1)])
