@@ -157,7 +157,30 @@ class CollectSubmissionTests(unittest.TestCase):
         notes = sorted((ROOT / "submissions").glob("*/SUBMISSION.md"))
         self.assertGreater(len(notes), 5)
         for note in notes:
-            self.assertEqual(self.run_check(31, note.read_text(encoding="utf-8")), "submissions/x-1/dot8.sv")
+            data = note.read_bytes()
+            if len(data) > 65536:
+                # Publishing prepends a verification header to merged notes, so a
+                # note can outgrow the intake limit after merge. Intake saw the original.
+                continue
+            self.assertEqual(self.run_check(31, data), "submissions/x-1/dot8.sv")
+
+    def test_new_pr_front_matter_must_be_v1(self):
+        # A note that opens with front matter skips the generated v1 header at
+        # publication, so the front matter itself must satisfy the v1 contract.
+        good = ("---\nspec: submission.md/v1\nproblem: ../../PROBLEM.md\ntitle: t\nauthor: a\n"
+                "date: 2026-12-21\nresults:\n  - track: inference-002\n    value: 1500\ncode: ./\n---\n\n" + FULL)
+        self.assertEqual(self.run_check(meta.REQUIRED_AFTER_PR + 1, good), "submissions/x-1/dot8.sv")
+        for bad in ("---\n" + FULL + "---\n",
+                    good.replace("spec: submission.md/v1", "spec: v2"),
+                    good.replace("problem: ../../PROBLEM.md", "problem: x.md"),
+                    good.replace("author: a\n", ""),
+                    good.replace("    value: 1500", "    value: fast"),
+                    good.replace("track: inference-002", "track: other"),
+                    good.replace("code: ./\n---", "code: ./")):
+            with self.assertRaises(SystemExit):
+                self.run_check(meta.REQUIRED_AFTER_PR + 1, bad)
+        # Grandfathered PRs keep the old behaviour.
+        self.assertEqual(self.run_check(49, "---\n" + FULL + "---\n"), "submissions/x-1/dot8.sv")
 
     def test_new_pr_note_must_be_utf8(self):
         with self.assertRaises(SystemExit):

@@ -70,6 +70,7 @@ Discovery: GitHub
 - `Discovery` is one channel from GitHub, Search, OpenChallengeList, Project site, Social, Community or Other. Pick `Other` rather than describing it.
 
 The PR check rejects a new submission that lacks any of the three. Submissions opened before PR #51 are exempt.
+YAML front matter is optional. If your note starts with `---`, it must be the v1 header that `tools/byo_run.py` writes (`spec: submission.md/v1`, `problem: ../../PROBLEM.md`, `author`, and `results` with `track: inference-002` and a numeric `value`).
 Fields are public and self-reported. Do not include links, tracking codes or personal data; only the short labels above are read.
 They never affect proof or rank. See [board protocol](research/leaderboard.md).
 
