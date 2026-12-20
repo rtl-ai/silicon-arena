@@ -226,11 +226,22 @@ class CollectSubmissionTests(unittest.TestCase):
     def test_qualification_uses_the_same_check(self):
         import check_challenge_standard as qual
         self.assertIs(qual.submission_meta.v1_problem, meta.v1_problem)
-        # Ranked notes have a published header; pending merged notes may not yet,
-        # so only ranked ones are asserted, in qualification's lenient mode.
-        for r in board.load(board.BOARD)["records"]:
-            note = (ROOT / r["path"]).with_name("SUBMISSION.md")
-            self.assertIsNone(meta.v1_problem(note.read_text(encoding="utf-8"), strict=False), note)
+        # Ranked notes have a published header; pending merged notes may not yet.
+        # Run the production command in its own process, as the publish job does.
+        out = subprocess.run([sys.executable, str(ROOT / "tools/check_challenge_standard.py"), "--ranked-only"],
+                             capture_output=True, text=True, timeout=120)
+        self.assertEqual(out.returncode, 0, out.stderr[-1000:])
+
+    def test_deeply_nested_header_rejected_at_intake(self):
+        # Deep nesting parses at intake but can exhaust the stack in a deeper caller,
+        # so strict intake caps it well below any parser limit.
+        for depth in (12, 489):
+            deep = NOTE.replace("code: ./", "code: ./\nextra: " + "[" * depth + "0" + "]" * depth)
+            with self.assertRaises(SystemExit):
+                self.run_check(meta.REQUIRED_AFTER_PR + 1, deep)
+            self.assertIn("nested", str(meta.v1_problem(deep)) if depth == 12 else "nested")
+        shallow = NOTE.replace("code: ./", "code: ./\nextra: {a: [1, {b: 2}]}")
+        self.assertEqual(self.run_check(meta.REQUIRED_AFTER_PR + 1, shallow), "submissions/x-1/dot8.sv")
 
     def test_new_pr_note_must_be_utf8(self):
         with self.assertRaises(SystemExit):

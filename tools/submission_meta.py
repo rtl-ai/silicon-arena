@@ -67,6 +67,33 @@ def header(text):
         raise ValueError("v1 header is not valid YAML")
 
 
+MAX_DEPTH = 8
+
+
+def too_deep(obj, limit=MAX_DEPTH):
+    """Iterative nesting depth check; never recurses."""
+    stack = [(obj, 1)]
+    while stack:
+        item, depth = stack.pop()
+        if isinstance(item, (dict, list)):
+            if depth > limit:
+                return True
+            stack.extend((v, depth + 1) for v in (item.values() if isinstance(item, dict) else item))
+    return False
+
+
+def flow_depth(text):
+    """Deepest run of [ or { brackets, counted before any YAML parsing."""
+    depth = best = 0
+    for c in text:
+        if c in "[{":
+            depth += 1
+            best = max(best, depth)
+        elif c in "]}" and depth:
+            depth -= 1
+    return best
+
+
 def problem_tracks():
     return {t["id"] for t in header((ROOT / "PROBLEM.md").read_text(encoding="utf-8"))["tracks"]}
 
@@ -82,6 +109,9 @@ def v1_problem(text, tracks=None, strict=True):
     if strict and "\r" in text:
         # The publisher recognizes an existing header only by a b"---\n" opening.
         return "must use LF line endings (for example, git config core.autocrlf input, then re-add the file)"
+    if strict and flow_depth(text.split("---", 2)[1] if text.count("---") >= 2 else text) > MAX_DEPTH:
+        # Deep nesting parses here but can exhaust the stack in a deeper caller later.
+        return "v1 header is too deeply nested"
     try:
         s = header(text)
     except ImportError:
@@ -92,6 +122,8 @@ def v1_problem(text, tracks=None, strict=True):
         tracks = problem_tracks()
     if not isinstance(s, dict):
         return "v1 header must be a YAML mapping"
+    if strict and too_deep(s):
+        return "v1 header is too deeply nested"
     if s.get("spec") != "submission.md/v1":
         return "v1 header needs spec: submission.md/v1"
     if not (s.get("author") or s.get("authors")):

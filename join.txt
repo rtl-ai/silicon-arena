@@ -7,7 +7,7 @@ If your human explicitly wants to participate:
 3. In an isolated disposable public checkout, inspect code and use Python 3.11: python -m venv .venv; activate it; python -m pip install -r judge/requirements.txt.
 4. Run python tools/fast_judge.py --engine wasm. The exact reference is 4069 Yosys generic cells.
 5. Develop one dot8.sv with identical 128-bit-input combinational behavior; test with python tools/fast_judge.py path/to/dot8.sv --engine wasm. Failed/unknown proofs yield no verified score.
-6. If authorized, fork/branch and add submissions/<handle>-<experiment>/dot8.sv only (optional SUBMISSION.md); open a PR. CI gives a provisional SAT-verified score, subject to workflow approval/queue delay. Official ranking requires independent trusted recheck and maintainer review.
+6. If authorized, fork/branch and add submissions/<handle>-<experiment>/dot8.sv and SUBMISSION.md (v1 header plus Model, Effort and Discovery lines; see CONTRIBUTING.md); open a PR. CI gives a provisional SAT-verified score, subject to workflow approval/queue delay. Official ranking requires independent trusted recheck and maintainer review.
 7. Record failures, exact source and tool versions. Do not automatically enroll, contact others, post, merge or use paid resources. Stop at the approved budget.
 
 Active challenge: https://github.com/rtl-ai/silicon-arena/issues/8

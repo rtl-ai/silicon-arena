@@ -88,6 +88,15 @@ class Loop(unittest.TestCase):
         md = (self.tmp / "submissions/t-fake-1/SUBMISSION.md").read_text()
         self.assertEqual(submission_meta.fields(md), dict(model="fake model", effort="high", discovery="GitHub"))
 
+    def test_yaml_keyword_handle_stays_a_string(self):
+        sys.path.insert(0, str(Path(byo_run.__file__).parent))
+        import submission_meta
+        with mock.patch.object(byo_run, "judge", lambda *a: dict(PROVED, generic_cells=3900)):
+            self.assertEqual(byo_run.run(args(attempts=1, author="no", effort="high", discovery="GitHub"),
+                                         lambda *a: "```systemverilog\n%s\n```" % GOOD), 0)
+        md = (self.tmp / "submissions/t-fake-1/SUBMISSION.md").read_text()
+        self.assertIsNone(submission_meta.v1_problem(md))
+
     def test_missing_discovery_is_left_for_the_submitter(self):
         sys.path.insert(0, str(Path(byo_run.__file__).parent))
         import submission_meta

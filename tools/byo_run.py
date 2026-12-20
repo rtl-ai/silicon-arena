@@ -146,7 +146,7 @@ def submission_md(args, best, log, prompt_hash):
 spec: submission.md/v1
 problem: ../../PROBLEM.md
 title: {label} via BYO harness ({n} attempts)
-author: {author}
+author: '{author}'
 date: {today}
 results:
   - track: inference-002
