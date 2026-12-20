@@ -2,6 +2,34 @@
   "schema": 1,
   "records": [
     {
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "provider": "OpenRouter",
+      "prompt": "14d375350e4a6e4f33346071f407f73b29c04c8ee07871bd3f956e0d862ba16c",
+      "attempts": [
+        "rejected",
+        "rejected",
+        "rejected"
+      ],
+      "artifact": 17369055154,
+      "run": 50631737782,
+      "date": "2026-12-20T13:32:38Z",
+      "event": "schedule"
+    },
+    {
+      "model": "@cf/qwen/qwen3.8-27b",
+      "provider": "Cloudflare",
+      "prompt": "fb6cddcae86d75878f9a2ce453c0925cb6a90a76f5ffe25cd4678bd6e15a8f34",
+      "attempts": [
+        4022,
+        4022,
+        4022
+      ],
+      "artifact": 17368336544,
+      "run": 50631737782,
+      "date": "2026-12-20T13:32:38Z",
+      "event": "schedule"
+    },
+    {
       "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
       "provider": "OpenRouter",
       "prompt": "14d375350e4a6e4f33346071f407f73b29c04c8ee07871bd3f956e0d862ba16c",
