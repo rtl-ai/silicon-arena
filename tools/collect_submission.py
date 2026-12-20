@@ -52,9 +52,9 @@ def check(head, base, pr):
         if absent:
             raise SystemExit("SUBMISSION.md must declare "+", ".join(absent)+
                              " on lines by themselves; see CONTRIBUTING.md (Model, Effort and Discovery)")
-        why=submission_meta.front_matter_problem(text)
+        why=submission_meta.v1_problem(text)
         if why:
-            raise SystemExit("SUBMISSION.md "+why+"; omit the front matter or use the v1 header (see CONTRIBUTING.md)")
+            raise SystemExit("SUBMISSION.md "+why+"; start from templates/SUBMISSION.md.template (see CONTRIBUTING.md)")
     return path
 
 def main():

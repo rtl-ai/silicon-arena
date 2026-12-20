@@ -22,6 +22,9 @@ WORKFLOWS = ROOT / ".github/workflows"
 PR48 = ["training/formal/README.md", "training/formal/evidence.json", "training/formal/proof.sv",
         "training/formal/prove.py", "training/formal/test_prove.py"]
 FULL = "Model: Example Model 1\nEffort: high\nDiscovery: GitHub\n"
+HEADER = ("---\nspec: submission.md/v1\nproblem: ../../PROBLEM.md\ntitle: t\nauthor: a\n"
+          "date: 2026-12-21\nresults:\n  - track: inference-002\n    value: 1500\ncode: ./\n---\n\n")
+NOTE = HEADER + FULL  # a complete note for a new PR
 
 
 def pr_paths(workflow):
@@ -68,6 +71,14 @@ class MetaTests(unittest.TestCase):
         bad = "Model: [x](https://e.com)\nEffort: <b>\nDiscovery: https://example.com\n"
         self.assertEqual(meta.fields(bad), {})
         self.assertEqual(meta.missing(bad), ["Model", "Effort", "Discovery"])
+
+    def test_template_placeholders_count_as_missing(self):
+        template = (ROOT / "templates/SUBMISSION.md.template").read_text(encoding="utf-8")
+        self.assertEqual(meta.missing(template), ["Model", "Effort"])
+        filled = template.replace("REPLACE_WITH_MODEL_OR_none", "none").replace("REPLACE_WITH_EFFORT_OR_unknown", "unknown")
+        self.assertEqual(meta.missing(filled), [])
+        self.assertIsNotNone(meta.v1_problem(filled))  # value: null still blocks
+        self.assertIsNone(meta.v1_problem(filled.replace("value: null", "value: 1500")))
 
     def test_length_limit(self):
         self.assertNotIn("model", meta.fields("Model: " + "a" * 65))
@@ -136,12 +147,12 @@ class CollectSubmissionTests(unittest.TestCase):
             return collect_submission.check(repo.head, repo.base, pr)
 
     def test_new_pr_with_all_fields(self):
-        self.assertEqual(self.run_check(meta.REQUIRED_AFTER_PR + 1, "# Notes\n" + FULL),
+        self.assertEqual(self.run_check(meta.REQUIRED_AFTER_PR + 1, NOTE + "# Notes\n"),
                          "submissions/x-1/dot8.sv")
 
     def test_new_pr_missing_fields_rejected(self):
-        for note in (None, "Model: A\nDiscovery: GitHub\n", "Effort: high\nDiscovery: GitHub\n",
-                     "Model: A\nEffort: high\nDiscovery: my blog\n"):
+        for note in (None, HEADER + "Model: A\nDiscovery: GitHub\n", HEADER + "Effort: high\nDiscovery: GitHub\n",
+                     HEADER + "Model: A\nEffort: high\nDiscovery: my blog\n"):
             with self.assertRaises(SystemExit) as ctx:
                 self.run_check(meta.REQUIRED_AFTER_PR + 1, note)
             self.assertIn("CONTRIBUTING.md", str(ctx.exception))
@@ -164,27 +175,42 @@ class CollectSubmissionTests(unittest.TestCase):
                 continue
             self.assertEqual(self.run_check(31, data), "submissions/x-1/dot8.sv")
 
-    def test_new_pr_front_matter_must_be_v1(self):
-        # A note that opens with front matter skips the generated v1 header at
-        # publication, so the front matter itself must satisfy the v1 contract.
-        good = ("---\nspec: submission.md/v1\nproblem: ../../PROBLEM.md\ntitle: t\nauthor: a\n"
-                "date: 2026-12-21\nresults:\n  - track: inference-002\n    value: 1500\ncode: ./\n---\n\n" + FULL)
-        self.assertEqual(self.run_check(meta.REQUIRED_AFTER_PR + 1, good), "submissions/x-1/dot8.sv")
-        for bad in ("---\n" + FULL + "---\n",
+    def test_new_pr_needs_v1_header_same_as_qualification(self):
+        # challenge-qualification.yml runs check_challenge_standard.py on every note
+        # as soon as a submission merges, so intake applies the very same v1 check.
+        good = NOTE
+        for ok in (good, good.replace("    value: 1500", "    value: 1500 # measured"),
+                   good.replace("author: a", "authors: [a, b]"), good.replace("\n", "\r\n")):
+            self.assertEqual(self.run_check(meta.REQUIRED_AFTER_PR + 1, ok), "submissions/x-1/dot8.sv")
+        for bad in (FULL,                                                   # no header at all
+                    "---\n" + FULL + "---\n",
                     good.replace("spec: submission.md/v1", "spec: v2"),
+                    good.replace("code: ./", "code: ./\nspec: v2"),           # repeated key, YAML keeps last
                     good.replace("problem: ../../PROBLEM.md", "problem: x.md"),
                     good.replace("author: a\n", ""),
+                    good.replace("author: a", "author: null"),
+                    good.replace("author: a", "author: ''"),
                     good.replace("    value: 1500", "    value: fast"),
+                    good.replace("    value: 1500", "    value: null # replace"),
+                    good.replace("    value: 1500", "    value: true"),
                     good.replace("track: inference-002", "track: other"),
-                    good.replace("code: ./\n---", "code: ./")):
-            with self.assertRaises(SystemExit):
+                    good.replace("results:\n  - track: inference-002\n    value: 1500", "results: []"),
+                    good.replace("title: t", "title: [unclosed"),
+                    good.replace("title: t", "title: a---b")):             # qualification splits on ---
+            with self.assertRaises(SystemExit, msg=repr(bad[:60])):
                 self.run_check(meta.REQUIRED_AFTER_PR + 1, bad)
         # Grandfathered PRs keep the old behaviour.
         self.assertEqual(self.run_check(49, "---\n" + FULL + "---\n"), "submissions/x-1/dot8.sv")
 
+    def test_qualification_uses_the_same_check(self):
+        import check_challenge_standard as qual
+        self.assertIs(qual.submission_meta.v1_problem, meta.v1_problem)
+        for note in sorted((ROOT / "submissions").glob("*/SUBMISSION.md")):
+            self.assertIsNone(meta.v1_problem(note.read_text(encoding="utf-8")), note)
+
     def test_new_pr_note_must_be_utf8(self):
         with self.assertRaises(SystemExit):
-            self.run_check(meta.REQUIRED_AFTER_PR + 1, FULL.encode() + b"\xff\xfe\n")
+            self.run_check(meta.REQUIRED_AFTER_PR + 1, NOTE.encode() + b"\xff\xfe\n")
 
     def test_path_rules_unchanged(self):
         with tempfile.TemporaryDirectory() as tmp, inside(tmp):

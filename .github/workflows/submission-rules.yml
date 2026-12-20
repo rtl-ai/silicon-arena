@@ -1,10 +1,10 @@
 name: Submission rules regression
 on:
   pull_request:
-    paths: ['tools/collect_submission.py','tools/collect_training.py','tools/submission_meta.py','tools/update_leaderboard.py','tools/byo_run.py','tests/test_submission_rules.py','tests/test_byo_run.py','.github/workflows/fast-judge.yml','.github/workflows/training-check.yml','.github/workflows/submission-rules.yml']
+    paths: ['tools/collect_submission.py','tools/collect_training.py','tools/submission_meta.py','tools/check_challenge_standard.py','tools/update_leaderboard.py','tools/byo_run.py','templates/**','tests/test_submission_rules.py','tests/test_byo_run.py','.github/workflows/fast-judge.yml','.github/workflows/training-check.yml','.github/workflows/submission-rules.yml']
   push:
     branches: [main]
-    paths: ['tools/collect_submission.py','tools/collect_training.py','tools/submission_meta.py','tools/update_leaderboard.py','tools/byo_run.py','tests/test_submission_rules.py','tests/test_byo_run.py','.github/workflows/submission-rules.yml']
+    paths: ['tools/collect_submission.py','tools/collect_training.py','tools/submission_meta.py','tools/check_challenge_standard.py','tools/update_leaderboard.py','tools/byo_run.py','templates/**','tests/test_submission_rules.py','tests/test_byo_run.py','.github/workflows/submission-rules.yml']
 permissions:
   contents: read
 jobs:
@@ -15,6 +15,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - run: /usr/bin/python3 -c 'import yaml' 2>/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml; }
       - run: /usr/bin/python3 -m unittest discover -s tests -p 'test_submission_rules.py' -v
       - run: /usr/bin/python3 -m unittest discover -s tests -p 'test_byo_run.py' -v
       - run: /usr/bin/python3 -m unittest discover -s tests -p 'test_arena_automation.py' -v
+      - run: /usr/bin/python3 tools/check_challenge_standard.py

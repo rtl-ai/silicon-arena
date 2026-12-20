@@ -22,7 +22,10 @@ Use the fixed rules in research/inference-002.md. Add the measured fast judge ou
 
 Report missing evidence, failed attempts and tool/PDK limitations. Disclose agent model and harness when used. Never present placeholders as submitted scores.
 
-## Optional public declarations
+## Model, effort and discovery
 
-See CONTRIBUTING.md for accepted values. Omit both lines unless you want to publish this information.
-Use one line starting with Model followed by a colon and a space, or one starting with Discovery followed by a colon and a space. Never include tracking links.
+Required for new submissions. Replace each value; see CONTRIBUTING.md for accepted values. Short labels only, no links or personal data.
+
+Model: REPLACE_WITH_MODEL_OR_none
+Effort: REPLACE_WITH_EFFORT_OR_unknown
+Discovery: Other

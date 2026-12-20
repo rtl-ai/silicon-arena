@@ -1,10 +1,18 @@
-"""Self-reported submission metadata: Model, Effort and Discovery.
+"""Submission note rules shared by PR intake and challenge qualification.
 
-Each field is a line by itself in SUBMISSION.md, for example ``Model: Example Model 1``.
-Values are short labels only. Links, referrer strings and personal data are never read.
+Model, Effort and Discovery are lines by themselves in SUBMISSION.md, for example
+``Model: Example Model 1``. Values are short labels only. Links, referrer strings and
+personal data are never read.
+
+v1_problem() is the single v1 header check. collect_submission.py applies it to new
+PRs and check_challenge_standard.py applies it to every note on main, so a note that
+passes intake cannot fail qualification after merge.
 """
+from pathlib import Path
+import posixpath
 import re
 
+ROOT = Path(__file__).resolve().parents[1]
 CHANNELS = ("GitHub", "Search", "OpenChallengeList", "Project site", "Social", "Community", "Other")
 # Starts with a letter or digit; letters, digits, space, period, plus, underscore, hyphen; 64 max.
 LABEL = r"[A-Za-z0-9][A-Za-z0-9 .+_-]{0,63}"
@@ -14,15 +22,22 @@ ORDER = (("model", "Model"), ("effort", "Effort"), ("discovery", "Discovery"))
 REQUIRED_AFTER_PR = 51
 
 
+def normalize(text):
+    """Match Path.read_text's universal newlines, as qualification reads notes."""
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
 def fields(text):
     """Return only well-formed declarations; anything else is ignored."""
-    text = text.replace("\r\n", "\n")
+    text = normalize(text)
     found = {}
     for key, name in ORDER:
         m = re.search(r"^" + name + r": (.*)$", text, re.M)
         if not m:
             continue
         value = m[1].strip()
+        if value.upper().startswith("REPLACE_WITH"):
+            continue  # template placeholder left in place
         if key == "discovery":
             if value in CHANNELS:
                 found[key] = value
@@ -40,36 +55,48 @@ def required(pr):
     return pr > REQUIRED_AFTER_PR
 
 
-def front_matter_problem(text, tracks=("inference-002",)):
-    """Return why optional YAML front matter breaks the v1 contract, or None.
-
-    A note that opens with front matter is published as-is (no generated v1 header),
-    so tools/check_challenge_standard.py must accept it. Line-based on purpose: the
-    intake runner does not need PyYAML. Absent front matter is fine.
-    """
-    text = text.replace("\r\n", "\n")
+def header(text):
+    """Parse front matter exactly as check_challenge_standard.py always has."""
+    import yaml
+    text = normalize(text)
     if not text.startswith("---\n"):
-        return None
-    end = text.find("\n---\n", 3)
-    if end < 0 and text.endswith("\n---"):
-        end = len(text) - 4
-    if end < 0:
-        return "front matter has no closing ---"
-    block = text[4:end + 1]
-    def line(pattern):
-        return re.search(pattern, block, re.M)
-    if not line(r"^spec: ['\"]?submission\.md/v1['\"]?[ \t]*$"):
-        return "front matter needs spec: submission.md/v1"
-    if not line(r"^problem: ['\"]?\.\./\.\./PROBLEM\.md['\"]?[ \t]*$"):
-        return "front matter needs problem: ../../PROBLEM.md"
-    if not line(r"^authors?: *\S"):
-        return "front matter needs author"
-    if not line(r"^results: *$"):
-        return "front matter needs results"
-    found = re.findall(r"^ *- *track: *['\"]?([^'\"\s]+)['\"]?[ \t]*$", block, re.M)
-    values = re.findall(r"^ +value: *(\S+)[ \t]*$", block, re.M)
-    if not found or any(t not in tracks for t in found):
-        return "front matter results need track: " + "/".join(tracks)
-    if len(values) != len(found) or any(not re.fullmatch(r"-?\d+(\.\d+)?", v) for v in values):
-        return "front matter results need a numeric value per track"
+        raise ValueError("needs the v1 header, starting with a --- line")
+    try:
+        return yaml.safe_load(text.split("---", 2)[1])
+    except yaml.YAMLError:
+        raise ValueError("v1 header is not valid YAML")
+
+
+def problem_tracks():
+    return {t["id"] for t in header((ROOT / "PROBLEM.md").read_text(encoding="utf-8"))["tracks"]}
+
+
+def v1_problem(text, tracks=None):
+    """Return why a note fails the submission.md/v1 contract, or None."""
+    try:
+        s = header(text)
+    except ImportError:
+        return "PyYAML is required to check the v1 header"
+    except ValueError as exc:
+        return str(exc)
+    if tracks is None:
+        tracks = problem_tracks()
+    if not isinstance(s, dict):
+        return "v1 header must be a YAML mapping"
+    if s.get("spec") != "submission.md/v1":
+        return "v1 header needs spec: submission.md/v1"
+    if not (s.get("author") or s.get("authors")):
+        return "v1 header needs author"
+    problem = s.get("problem")
+    if not isinstance(problem, str) or posixpath.normpath(posixpath.join("submissions/x", problem)) != "PROBLEM.md":
+        return "v1 header needs problem: ../../PROBLEM.md"
+    results = s.get("results")
+    if not results or not isinstance(results, list):
+        return "v1 header needs results"
+    for r in results:
+        if not isinstance(r, dict) or r.get("track") not in tracks:
+            return "v1 results need track: " + "/".join(sorted(tracks))
+        v = r.get("value")
+        if not isinstance(v, (int, float)) or isinstance(v, bool):
+            return "v1 results need a numeric measured value"
     return None
