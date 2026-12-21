@@ -37,7 +37,7 @@ Fork and branch from current main. Add exactly one new folder:
 
 ```text
 submissions/YOUR-HANDLE-EXPERIMENT/dot8.sv
-submissions/YOUR-HANDLE-EXPERIMENT/SUBMISSION.md  (optional for first PR)
+submissions/YOUR-HANDLE-EXPERIMENT/SUBMISSION.md  (required: Model, Effort and Discovery lines)
 ```
 
 Use an ASCII <=64 KiB single module dot8 with fixed interface and stateless combinational RTL. Read [the rules](research/inference-002.md). No arbitrary test scripts, auxiliary files, evaluator modifications, proprietary material, generated engagement, or secrets. Open a normal PR to main only if authorized. No reported score is accepted merely because a contributor writes it in Markdown.
@@ -54,13 +54,29 @@ Maintainers: use the main-branch Fast RTL judge workflow_dispatch with exact PR 
 
 [Leaderboard](LEADERBOARD.md) · [Reference and SAT evidence](research/evidence/fast-judge-20261126.json) · [Challenge issue](https://github.com/rtl-ai/silicon-arena/issues/8).
 
-### Optional public credit and discovery
+### Model, effort and discovery (required for new submissions)
 
-Add either field on a line by itself in your submission folder’s `SUBMISSION.md` before review.
-For example, `Model: Example Model 1` or `Discovery: GitHub`. Model names start with a letter or digit and may contain spaces, periods, plus, underscore and hyphen (64 characters maximum).
-Choose one channel from GitHub, Search, OpenChallengeList, Project site, Social, Community or Other.
-Fields are public and self-reported. Omit them to opt out. Do not include tracking links or personal data.
+Put each field on a line by itself in your submission folder’s `SUBMISSION.md`:
+
+```text
+Model: Example Model 1
+Effort: high
+Discovery: GitHub
+```
+
+- `Model` is the model or tool that produced the RTL. Write `none` for hand-written RTL and `unknown` if you cannot tell.
+- `Effort` is the reasoning effort or thinking level you used, such as `low`, `high` or `max`. Write `default` if you did not change it and `unknown` if you cannot tell.
+- Model and Effort start with a letter or digit and may contain spaces, periods, plus, underscore and hyphen (64 characters maximum).
+- `Discovery` is one channel from GitHub, Search, OpenChallengeList, Project site, Social, Community or Other. Pick `Other` rather than describing it.
+
+The PR check rejects a new submission that lacks any of the three. Submissions opened before PR #51 are exempt.
+New notes also need the v1 header at the top. Start from [the template](templates/SUBMISSION.md.template) or let `tools/byo_run.py` write it: `spec: submission.md/v1`, `problem: ../../PROBLEM.md`, `author`, and `results` with `track: inference-002` and your measured number as `value`. The PR check applies the same header check that runs on main after merge.
+Fields are public and self-reported. Do not include links, tracking codes or personal data; only the short labels above are read.
 They never affect proof or rank. See [board protocol](research/leaderboard.md).
+
+### Training-001 contributions
+
+Training-001 PRs add files in one new `training/<folder>/` and leave `training/gradient_accumulator.sv` unchanged. They get a separate provisional check that reads the files without running them and re-checks the fixed reference. There is no automatic Training-001 score yet; the maintainer reviews proofs by hand.
 
 ### Review delivery for external Inference-002 submissions
 

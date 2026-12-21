@@ -26,6 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import fast_judge  # noqa: E402
+import submission_meta  # noqa: E402
 
 HARNESS_VERSION = "byo-v1"
 HANDLE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}")
@@ -125,6 +126,18 @@ def call_model(cmd, prompt, timeout):
     return p.stdout
 
 
+def declared_fields(args):
+    """Model, Effort and Discovery lines, written only when they are valid labels."""
+    lines = []
+    if re.fullmatch(submission_meta.LABEL, args.label):
+        lines.append("Model: " + args.label)
+    if args.effort and re.fullmatch(submission_meta.LABEL, args.effort):
+        lines.append("Effort: " + args.effort)
+    if args.discovery in submission_meta.CHANNELS:
+        lines.append("Discovery: " + args.discovery)
+    return "\n" + "\n".join(lines) + "\n" if lines else ""
+
+
 def submission_md(args, best, log, prompt_hash):
     today = datetime.date.today().isoformat()
     rows = "\n".join("| %d | %s | %s |" % (r["attempt"], r["status"],
@@ -133,7 +146,7 @@ def submission_md(args, best, log, prompt_hash):
 spec: submission.md/v1
 problem: ../../PROBLEM.md
 title: {label} via BYO harness ({n} attempts)
-author: {author}
+author: '{author}'
 date: {today}
 results:
   - track: inference-002
@@ -162,7 +175,7 @@ reported {cells} cells ({yosys}); candidate sha256 `{sha}`.
 Model label is self-reported by the submitter. Model sampling is not
 deterministic, so re-running the harness may give a different result. The cell
 count is a Yosys generic-cell proxy, not physical area, timing or power.
-""".format(label=args.label, n=len(log), author=args.author or args.handle, today=today,
+{fields}""".format(fields=declared_fields(args), label=args.label, n=len(log), author=args.author or args.handle, today=today,
            cells=best["generic_cells"], proof_kind="algebraic proof" if best["proof"].startswith("algebraic") else "SAT proof",
            version=HARNESS_VERSION, prompt_hash=prompt_hash, rows=rows, handle=args.handle,
            yosys=best["yosys_version"], sha=best["candidate_sha256"])
@@ -205,7 +218,11 @@ def run(args, model=call_model):
         return 1
     out.mkdir(parents=True)
     (out / "dot8.sv").write_text(best_rtl)
-    (out / "SUBMISSION.md").write_text(submission_md(args, best, log, prompt_hash))
+    note = submission_md(args, best, log, prompt_hash)
+    (out / "SUBMISSION.md").write_text(note)
+    absent = submission_meta.missing(note)
+    if absent:
+        print("Before opening a PR, add these lines to SUBMISSION.md (see CONTRIBUTING.md): " + ", ".join(absent))
     print("Best: %d cells (reference %d). Wrote submissions/%s/." % (best["generic_cells"], fast_judge.BASELINE, args.handle))
     print("Review the files, then, only if you choose to submit:\n"
           "  git switch -c submit/%s && git add submissions/%s && git commit -m 'submission: %s'\n"
@@ -218,6 +235,10 @@ def main(argv=None):
     p.add_argument("--handle", help="submission folder name, e.g. alice-claude-1")
     p.add_argument("--label", help="honest model/tool label shown in SUBMISSION.md")
     p.add_argument("--author", help="GitHub handle (defaults to --handle)")
+    p.add_argument("--effort", default="unknown",
+                   help="reasoning effort or thinking level you used, e.g. high (default: unknown)")
+    p.add_argument("--discovery", choices=submission_meta.CHANNELS,
+                   help="how you found SiliconArena; required in SUBMISSION.md for new PRs")
     p.add_argument("--attempts", type=int, default=3, choices=range(1, MAX_ATTEMPTS + 1), metavar="1..%d" % MAX_ATTEMPTS)
     p.add_argument("--model-timeout", type=int, default=600, help="seconds per model call")
     p.add_argument("--engine", choices=("auto", "native", "wasm"), default="wasm")
@@ -234,6 +255,8 @@ def main(argv=None):
         return 0
     if not args.handle or not args.label:
         p.error("--handle and --label are required")
+    if not re.fullmatch(submission_meta.LABEL, args.effort):
+        p.error("--effort must be a short label (letters, digits, space . + _ -; 64 max)")
     if not HANDLE.fullmatch(args.handle):
         p.error("--handle must match %s" % HANDLE.pattern)
     if not args.model_cmd:

@@ -8,6 +8,8 @@ import re
 import subprocess
 import tempfile
 
+import submission_meta
+
 ROOT = Path(__file__).resolve().parents[1]
 BOARD = ROOT / "docs/leaderboard.json"
 REPO = "rtl-ai/silicon-arena"
@@ -66,18 +68,14 @@ def positive(x):
     return type(x) is int and x > 0
 
 
-CHANNELS = ("GitHub", "Search", "OpenChallengeList", "Project site", "Social", "Community", "Other")
+CHANNELS = submission_meta.CHANNELS
 
 
 def declarations(text):
-    """Read only opt-in structured fields. Never publish arbitrary links or referrer strings."""
-    model = re.search(r"^Model: ([A-Za-z0-9][A-Za-z0-9 .+_-]{0,63})$", text, re.M)
-    channel = re.search(r"^Discovery: (.+)$", text, re.M)
-    result = {}
-    if model:
-        result["model"] = model[1].strip() + " (self-reported)"
-    if channel and channel[1] in CHANNELS:
-        result["discovery"] = channel[1]
+    """Read only structured fields. Never publish arbitrary links or referrer strings."""
+    result = submission_meta.fields(text)
+    if "model" in result:
+        result["model"] += " (self-reported)"
     return result
 
 
@@ -91,6 +89,8 @@ def validate(r):
     require(r["vectors"] == 75540 and r["exact_proof"] is True and r["negative_control"] is True, "missing gates")
     require(r["model"] is None or re.fullmatch(r"[A-Za-z0-9 .+_-]{1,64} \(self-reported\)", r["model"]), "unreviewed attribution")
     require(r.get("discovery") in CHANNELS + (None,), "invalid discovery channel")
+    require(r.get("effort") is None or (type(r["effort"]) is str and re.fullmatch(submission_meta.LABEL, r["effort"])),
+            "invalid effort label")
 
 
 def ordered(records):
@@ -275,6 +275,8 @@ def table(records):
              "| ---: | --- | ---: | ---: | --- |"]
     for rank, r in ranked(records):
         model = " — " + r["model"] if r["model"] else ""
+        if r.get("effort"):
+            model += " · effort " + r["effort"]
         lines.append("| {} | [{}](https://github.com/{}){} | {:,} | {:+.2f}% | [PR #{}]({}/pull/{}) · [CI]({}/actions/runs/{}) · [RTL]({}/blob/{}/{}) |".format(
             rank, r["author"], r["author"], model, r["cells"], (r["cells"]/BASE-1)*100,
             r["pr"], URL, r["pr"], URL, r["ci_run"], URL, r["merge_sha"], r["path"]))

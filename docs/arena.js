@@ -7,6 +7,7 @@
   const baseline = 4069;
   const validInt = n => Number.isSafeInteger(n) && n > 0;
   const validSha = s => typeof s === "string" && /^[a-f0-9]{40}$/.test(s);
+  const CHANNELS = ["GitHub","Search","OpenChallengeList","Project site","Social","Community","Other"];
   function validate(data) {
     if (data.schema_version !== 1 || data.challenge !== "inference-002" ||
         data.baseline !== baseline || !Array.isArray(data.records)) throw Error("contract");
@@ -21,7 +22,9 @@
           r.vectors_sha256 !== "10fdd1936a39fbfc1006889a8162b5be347cee37caa02ef5c6c587706f7d3b6a" ||
           r.vectors !== 75540 || r.exact_proof !== true || r.negative_control !== true ||
           !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(r.merged_at) ||
-          !(r.model === null || (typeof r.model === "string" && /^[A-Za-z0-9 .+_-]{1,64} \(self-reported\)$/.test(r.model))) || seen.has(r.pr) || paths.has(r.path)) throw Error("record");
+          !(r.model === null || (typeof r.model === "string" && /^[A-Za-z0-9 .+_-]{1,64} \(self-reported\)$/.test(r.model))) ||
+          !(r.effort === undefined || r.effort === null || (typeof r.effort === "string" && /^[A-Za-z0-9][A-Za-z0-9 .+_-]{0,63}$/.test(r.effort))) ||
+          !(r.discovery === undefined || r.discovery === null || CHANNELS.includes(r.discovery)) || seen.has(r.pr) || paths.has(r.path)) throw Error("record");
       seen.add(r.pr); paths.add(r.path);
     }
     return data.records.slice().sort((a,b) => a.cells-b.cells || a.merged_at.localeCompare(b.merged_at) || a.pr-b.pr);
@@ -50,7 +53,8 @@
       const author = row.insertCell();
       author.append(link(r.author, "https://github.com/" + r.author), document.createElement("br"));
       const model = document.createElement("small");
-      model.textContent = r.model || (credited(r) ? "OpenAI Codex (self-reported)" : "Model not recorded"); author.append(model);
+      model.textContent = (r.model || (credited(r) ? "OpenAI Codex (self-reported)" : "Model not recorded"))
+        + (r.effort ? " · effort " + r.effort : "") + (CHANNELS.includes(r.discovery) ? " · via " + r.discovery : ""); author.append(model);
       const cell = row.insertCell(); cell.className = "num"; cell.textContent = fmt(r.cells);
       const bar = document.createElement("div"), fill = document.createElement("span");
       bar.className = "bar"; fill.style.width = Math.min(100, 100*r.cells/baseline) + "%";
@@ -95,7 +99,7 @@
     for (const r of [...all].sort((a,b)=>a.merged_at.localeCompare(b.merged_at))) {
       const key = r.author.toLowerCase();
       const channel = r.discovery || (r.pr === 36 && credited(r) ? "OpenChallengeList" : null);
-      if (["GitHub","Search","OpenChallengeList","Project site","Social","Community","Other"].includes(channel)
+      if (CHANNELS.includes(channel)
           && !channels.has(key)) channels.set(key,channel);
     }
     const refresh = () => render($("scope").selectedIndex ? [...accounts.values()] : all);

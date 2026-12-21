@@ -5,18 +5,17 @@ import re
 import shutil
 import subprocess
 
+import submission_meta
+
 def git(*args):
     return subprocess.check_output(["git",*args],timeout=30)
 
-def main():
-    p=argparse.ArgumentParser()
-    p.add_argument("--head",required=True)
-    p.add_argument("--base",required=True)
-    p.add_argument("--out",required=True,type=Path)
-    a=p.parse_args()
-    assert re.fullmatch("[0-9a-f]{40}",a.head) and re.fullmatch("[0-9a-f]{40}",a.base)
-    merge_base=git("merge-base",a.base,a.head).decode().strip()
-    fields=git("diff","--name-status","--no-renames","-z",merge_base,a.head).split(b"\0")
+def check(head, base, pr):
+    """Validate the PR diff and metadata; return the candidate path. Raises SystemExit."""
+    assert re.fullmatch("[0-9a-f]{40}",head) and re.fullmatch("[0-9a-f]{40}",base)
+    assert type(pr) is int and pr > 0
+    merge_base=git("merge-base",base,head).decode().strip()
+    fields=git("diff","--name-status","--no-renames","-z",merge_base,head).split(b"\0")
     if fields[-1]!=b"": raise SystemExit("invalid diff")
     fields=fields[:-1]
     if len(fields)%2: raise SystemExit("invalid diff")
@@ -32,17 +31,40 @@ def main():
     candidates=[p for p in paths if p.endswith("/dot8.sv")]
     if len(candidates)!=1: raise SystemExit("missing candidate dot8.sv")
     for item in paths:
-        entry = git("ls-tree", "-z", a.head, "--", item).decode("ascii").rstrip("\0")
+        entry = git("ls-tree", "-z", head, "--", item).decode("ascii").rstrip("\0")
         if not re.fullmatch(r"100644 blob [0-9a-f]{40}\t" + re.escape(item), entry):
             raise SystemExit("all submission files must be regular")
-        if int(git("cat-file", "-s", a.head + ":" + item)) > 65536:
+        if int(git("cat-file", "-s", head + ":" + item)) > 65536:
             raise SystemExit("submission file too large")
     path=candidates[0]
-    entry=git("ls-tree","-z",a.head,"--",path).decode("ascii").strip("\0")
+    entry=git("ls-tree","-z",head,"--",path).decode("ascii").strip("\0")
     if not re.fullmatch(r"100644 blob [0-9a-f]{40}\t"+re.escape(path),entry):
         raise SystemExit("candidate must be a regular 100644 blob")
-    size=int(git("cat-file","-s",a.head+":"+path))
+    size=int(git("cat-file","-s",head+":"+path))
     if not 0<size<=65536: raise SystemExit("candidate size outside bounds")
+    if submission_meta.required(pr):
+        note=path[:-len("dot8.sv")]+"SUBMISSION.md"
+        try:
+            text=git("show",head+":"+note).decode("utf-8") if note in paths else ""
+        except UnicodeDecodeError:
+            raise SystemExit("SUBMISSION.md must be valid UTF-8 text")
+        absent=submission_meta.missing(text)
+        if absent:
+            raise SystemExit("SUBMISSION.md must declare "+", ".join(absent)+
+                             " on lines by themselves; see CONTRIBUTING.md (Model, Effort and Discovery)")
+        why=submission_meta.v1_problem(text)
+        if why:
+            raise SystemExit("SUBMISSION.md "+why+"; start from templates/SUBMISSION.md.template (see CONTRIBUTING.md)")
+    return path
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--head",required=True)
+    p.add_argument("--base",required=True)
+    p.add_argument("--pr",required=True,type=int)
+    p.add_argument("--out",required=True,type=Path)
+    a=p.parse_args()
+    path=check(a.head,a.base,a.pr)
     a.out.mkdir(parents=True,exist_ok=False)
     (a.out/"tools").mkdir()
     (a.out/"inference").mkdir()

@@ -2,7 +2,7 @@
 spec: submission.md/v1
 problem: ../../PROBLEM.md
 title: REPLACE_WITH_TITLE
-author: REPLACE_WITH_GITHUB_HANDLE
+author: 'REPLACE_WITH_GITHUB_HANDLE'
 date: YYYY-MM-DD
 results:
   - track: inference-002
@@ -16,13 +16,16 @@ Describe the candidate and exact change.
 
 # Reproduction
 
-Use the fixed rules in research/inference-002.md. Add the measured fast judge output, proof status, source hash, tool version and exact CI URL. An initial candidate-only PR is allowed; fill in this metadata after obtaining a real score. Specify exact source and tool versions, proof procedure and logs, simulation, synthesis command and output, baseline and candidate commits. New ranks require exact equivalence and independent rerun.
+Use the fixed rules in research/inference-002.md. Add the measured fast judge output, proof status, source hash, tool version and exact CI URL. New PRs need this note with the v1 header, a measured value, and the Model, Effort and Discovery lines below. Specify exact source and tool versions, proof procedure and logs, simulation, synthesis command and output, baseline and candidate commits. New ranks require exact equivalence and independent rerun.
 
 # Limitations
 
 Report missing evidence, failed attempts and tool/PDK limitations. Disclose agent model and harness when used. Never present placeholders as submitted scores.
 
-## Optional public declarations
+## Model, effort and discovery
 
-See CONTRIBUTING.md for accepted values. Omit both lines unless you want to publish this information.
-Use one line starting with Model followed by a colon and a space, or one starting with Discovery followed by a colon and a space. Never include tracking links.
+Required for new submissions. Replace each value; see CONTRIBUTING.md for accepted values. Short labels only, no links or personal data.
+
+Model: REPLACE_WITH_MODEL_OR_none
+Effort: REPLACE_WITH_EFFORT_OR_unknown
+Discovery: Other

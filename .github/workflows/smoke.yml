@@ -13,6 +13,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - run: sudo apt-get update && sudo apt-get install -y iverilog python3-yaml
       - run: python3 tools/smoke.py
       - run: python3 -m unittest discover -s tests -v
