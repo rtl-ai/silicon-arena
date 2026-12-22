@@ -6,6 +6,46 @@
       "provider": "OpenRouter",
       "prompt": "14d375350e4a6e4f33346071f407f73b29c04c8ee07871bd3f956e0d862ba16c",
       "attempts": [
+        "rejected",
+        "rejected",
+        "rejected"
+      ],
+      "artifact": 17561826752,
+      "run": 51090931418,
+      "date": "2026-12-22T15:06:22Z",
+      "event": "schedule"
+    },
+    {
+      "model": "google/gemma-4-31b-it:free",
+      "provider": "OpenRouter",
+      "prompt": "14d375350e4a6e4f33346071f407f73b29c04c8ee07871bd3f956e0d862ba16c",
+      "attempts": [
+        "model_error"
+      ],
+      "artifact": 17561826752,
+      "run": 51090931418,
+      "date": "2026-12-22T15:06:22Z",
+      "event": "schedule"
+    },
+    {
+      "model": "@cf/openai/gpt-oss-120b",
+      "provider": "Cloudflare",
+      "prompt": "991db0b2d6defaa0112a01fcbd04f97c736815223d361cdcecebc5585ea59c37",
+      "attempts": [
+        "rejected",
+        4508,
+        "rejected"
+      ],
+      "artifact": 17560348350,
+      "run": 51090931418,
+      "date": "2026-12-22T15:06:22Z",
+      "event": "schedule"
+    },
+    {
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "provider": "OpenRouter",
+      "prompt": "14d375350e4a6e4f33346071f407f73b29c04c8ee07871bd3f956e0d862ba16c",
+      "attempts": [
         "model_error"
       ],
       "artifact": 17459891380,
