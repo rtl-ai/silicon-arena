@@ -1,0 +1,165 @@
+{
+ "dram-drafts": {
+  "area_um2": 5959143,
+  "workloads": {
+   "dense-8b": {
+    "decode_tokens_per_s": 9.125,
+    "plain_decode_tokens_per_s": 6.241,
+    "channel_ceiling_tokens_per_s": 6.248,
+    "prompt_tokens_per_s": 153.0,
+    "draft_tokens": 2,
+    "tokens_per_round": 1.96,
+    "bytes_per_token": 2941714939,
+    "first_token_s": 6.691,
+    "answer_s": 34.64,
+    "decode_joules_per_token": 0.1366,
+    "answer_joules": 51.73,
+    "decode_array_use": 0.0296,
+    "prompt_array_use": 0.303
+   },
+   "ternary-8b": {
+    "decode_tokens_per_s": 22.47,
+    "plain_decode_tokens_per_s": 15.56,
+    "channel_ceiling_tokens_per_s": 15.61,
+    "prompt_tokens_per_s": 297.4,
+    "draft_tokens": 2,
+    "tokens_per_round": 1.96,
+    "bytes_per_token": 1192070922,
+    "first_token_s": 3.443,
+    "answer_s": 14.79,
+    "decode_joules_per_token": 0.06,
+    "answer_joules": 25.59,
+    "decode_array_use": 0.0729,
+    "prompt_array_use": 0.59
+   },
+   "moe-20b": {
+    "decode_tokens_per_s": 8.767,
+    "plain_decode_tokens_per_s": 10.64,
+    "channel_ceiling_tokens_per_s": 10.66,
+    "prompt_tokens_per_s": 275.8,
+    "draft_tokens": 2,
+    "tokens_per_round": 1.96,
+    "bytes_per_token": 3060603935,
+    "first_token_s": 3.713,
+    "answer_s": 32.8,
+    "decode_joules_per_token": 0.1355,
+    "answer_joules": 43.82,
+    "decode_array_use": 0.0154,
+    "prompt_array_use": 0.278
+   }
+  }
+ },
+ "dram": {
+  "area_um2": 5959143,
+  "workloads": {
+   "dense-8b": {
+    "decode_tokens_per_s": 6.241,
+    "plain_decode_tokens_per_s": 6.241,
+    "channel_ceiling_tokens_per_s": 6.248,
+    "prompt_tokens_per_s": 174.5,
+    "draft_tokens": 0,
+    "tokens_per_round": 1.0,
+    "bytes_per_token": 4302243072,
+    "first_token_s": 5.869,
+    "answer_s": 46.73,
+    "decode_joules_per_token": 0.1864,
+    "answer_joules": 62.33,
+    "decode_array_use": 0.0119,
+    "prompt_array_use": 0.303
+   },
+   "ternary-8b": {
+    "decode_tokens_per_s": 15.56,
+    "plain_decode_tokens_per_s": 15.56,
+    "channel_ceiling_tokens_per_s": 15.61,
+    "prompt_tokens_per_s": 340.6,
+    "draft_tokens": 0,
+    "tokens_per_round": 1.0,
+    "bytes_per_token": 1722516736,
+    "first_token_s": 3.007,
+    "answer_s": 19.39,
+    "decode_joules_per_token": 0.07763,
+    "answer_joules": 28.78,
+    "decode_array_use": 0.0297,
+    "prompt_array_use": 0.592
+   },
+   "moe-20b": {
+    "decode_tokens_per_s": 10.64,
+    "plain_decode_tokens_per_s": 10.64,
+    "channel_ceiling_tokens_per_s": 10.66,
+    "prompt_tokens_per_s": 354.1,
+    "draft_tokens": 0,
+    "tokens_per_round": 1.0,
+    "bytes_per_token": 2521875904,
+    "first_token_s": 2.892,
+    "answer_s": 26.85,
+    "decode_joules_per_token": 0.1091,
+    "answer_joules": 34.98,
+    "decode_array_use": 0.00996,
+    "prompt_array_use": 0.271
+   }
+  }
+ },
+ "onchip": {
+  "area_um2": 11428318,
+  "workloads": {
+   "recurrent-10m": {
+    "first_token_s": 0.0006524,
+    "token_s": 5.594e-06,
+    "decode_tokens_per_s": 178800.0,
+    "answer_s": 0.001005,
+    "answer_joules": 0.0009493,
+    "array_use": 0.412
+   }
+  }
+ },
+ "shuttle-small": {
+  "area_um2": 40043,
+  "workloads": {
+   "fit-16x8": {
+    "cycles": 18438,
+    "inputs_per_s": 17360.0,
+    "array_use": 0.0555
+   },
+   "stories260k": {
+    "decode_tokens_per_s": 5.889,
+    "plain_decode_tokens_per_s": 5.889,
+    "channel_ceiling_tokens_per_s": 10.73,
+    "prompt_tokens_per_s": 7.553,
+    "draft_tokens": 0,
+    "tokens_per_round": 1.0,
+    "bytes_per_token": 473784,
+    "first_token_s": 8.474,
+    "answer_s": 19.17,
+    "decode_joules_per_token": null,
+    "answer_joules": null,
+    "decode_array_use": 0.0472,
+    "prompt_array_use": 0.0467
+   }
+  }
+ },
+ "shuttle": {
+  "area_um2": 87829,
+  "workloads": {
+   "fit-16x8": {
+    "cycles": 1289,
+    "inputs_per_s": 248300.0,
+    "array_use": 0.794
+   },
+   "stories260k": {
+    "decode_tokens_per_s": 14.92,
+    "plain_decode_tokens_per_s": 14.92,
+    "channel_ceiling_tokens_per_s": 14.98,
+    "prompt_tokens_per_s": 19.36,
+    "draft_tokens": 0,
+    "tokens_per_round": 1.0,
+    "bytes_per_token": 341464,
+    "first_token_s": 3.306,
+    "answer_s": 7.529,
+    "decode_joules_per_token": null,
+    "answer_joules": null,
+    "decode_array_use": 0.12,
+    "prompt_array_use": 0.12
+   }
+  }
+ }
+}

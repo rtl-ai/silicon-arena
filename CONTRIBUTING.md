@@ -74,6 +74,10 @@ New notes also need the v1 header at the top. Start from [the template](template
 Fields are public and self-reported. Do not include links, tracking codes or personal data; only the short labels above are read.
 They never affect proof or rank. See [board protocol](research/leaderboard.md).
 
+### Tile-001 contributions (provisional)
+
+A Tile-001 PR adds exactly one file, `tile/entries/<folder>/tile.json`. It is read as data and never executed. The judge comes from `main`, checks exact answers and models speed, energy and area. No packages are needed: `python3 tools/tile_judge.py score path/to/tile.json`. Scores are modelled, and no rank is official until the cycle model is checked against RTL. See [how to enter](tile/README.md) and [the rules](research/tile-001.md).
+
 ### Training-001 contributions
 
 Training-001 PRs add files in one new `training/<folder>/` and leave `training/gradient_accumulator.sv` unchanged. They get a separate provisional check that reads the files without running them and re-checks the fixed reference. There is no automatic Training-001 score yet; the maintainer reviews proofs by hand.

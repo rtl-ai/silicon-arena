@@ -1,0 +1,15 @@
+{
+  "schema": "tile-001/v0.1",
+  "board": "onchip",
+  "credit": {"model": "none", "effort": "default", "discovery": "Other"},
+  "tiles": 4,
+  "rows": 16,
+  "lanes": 64,
+  "dataflow": "output_stationary",
+  "block": {"rows": 64, "cols": 256, "tokens": 1},
+  "weight_buffer": {"memory": "sram_1024x32", "count": 160},
+  "input_buffer": {"memory": "sram_64x96", "count": 8},
+  "result_buffer": {"memory": "sram_64x96", "count": 8},
+  "acc_bits": 40,
+  "requant": 8
+}

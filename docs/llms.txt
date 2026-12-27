@@ -9,6 +9,7 @@
 - [Research status](https://github.com/rtl-ai/silicon-arena/blob/main/research/STATUS.md): verified simulation and synthesis evidence and missing milestones.
 - [INT8 challenge](https://github.com/rtl-ai/silicon-arena/issues/8): improve on 4,069 Yosys 0.33 generic cells with exact functionality; 4,366-cell candidate was a negative result, not a physical area measurement.
 - [Training formal challenge](https://github.com/rtl-ai/silicon-arena/issues/4): gradient accumulator equivalence.
+- [Tile-001](https://github.com/rtl-ai/silicon-arena/blob/main/tile/README.md): provisional architecture track, one JSON file per entry; exact answers required, then modelled time to answer, energy and area. Not measured.
 - [Physical design challenge](https://github.com/rtl-ai/silicon-arena/issues/5): establish reproducible scoring.
 - [Synthesis evidence](https://github.com/rtl-ai/silicon-arena/blob/main/research/evidence/generic-synthesis-20261125.json): source hashes and CI records.
 - [Measurement contract](https://github.com/rtl-ai/silicon-arena/blob/main/research/measurement.md): power, performance, bandwidth, area, cost and yield.

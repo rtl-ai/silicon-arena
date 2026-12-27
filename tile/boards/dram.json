@@ -1,0 +1,64 @@
+{
+  "id": "dram",
+  "order": 2,
+  "version": "0.1",
+  "weights_live": "channel",
+  "about": "One LPDDR5X-9600 x32 channel feeding tiles that run open language model shapes. Every design gets the same channel.",
+  "clock_hz": 1000000000,
+  "channel": {"in_bytes_per_cycle": [672, 25], "out_bytes_per_cycle": [672, 25], "shared": true, "latency_cycles": 100},
+  "job_overhead_cycles": 8,
+  "weight_register_bits": 8,
+  "cols_multiple": 128,
+  "memories": {
+    "sram_64x32":   {"words": 64,   "bits": 32, "ports": 1, "area_um2": 1240.6},
+    "sram_64x96":   {"words": 64,   "bits": 96, "ports": 1, "area_um2": 4875.0},
+    "sram_256x96":  {"words": 256,  "bits": 96, "ports": 1, "area_um2": 13701.7},
+    "sram_512x64":  {"words": 512,  "bits": 64, "ports": 1, "area_um2": 17301.4},
+    "sram_1024x32": {"words": 1024, "bits": 32, "ports": 1, "area_um2": 16406.1},
+    "sram_2048x39": {"words": 2048, "bits": 39, "ports": 1, "area_um2": 45478.8}
+  },
+  "area_um2": {
+    "dot8": 2783,
+    "flop_bit": 4.522,
+    "add_bit": 4.28,
+    "requant_per_acc_bit": 74.8,
+    "scaler": 1274,
+    "control_per_tile": 2737
+  },
+  "energy_pj": {
+    "dot8": 1.95,
+    "scaler": 0.9,
+    "acc_bit": 0.003125,
+    "memory_bit": 0.15625,
+    "in_bit": 5.0,
+    "out_bit": 6.5
+  },
+  "max_area_um2": 50000000,
+  "workloads": [
+    {"id": "dense-8b", "kind": "llm", "title": "Dense 8B, 4-bit weights", "model": "llama-3.1-8b", "weights": "q4g32",
+     "prompt": 1024, "generate": 256, "draft": {"model": "llama-3.2-1b", "weights": "q4g32", "accept": [3, 5]},
+     "axes": [["first_token_s", "min"], ["decode_tokens_per_s", "max"], ["answer_joules", "min"], ["area_um2", "min"]]},
+    {"id": "ternary-8b", "kind": "llm", "title": "Ternary 8B, 1.75 bits per weight", "model": "llama-3.1-8b", "weights": "t5g128",
+     "prompt": 1024, "generate": 256, "draft": {"model": "llama-3.2-1b", "weights": "t5g128", "accept": [3, 5]},
+     "axes": [["first_token_s", "min"], ["decode_tokens_per_s", "max"], ["answer_joules", "min"], ["area_um2", "min"]]},
+    {"id": "moe-20b", "kind": "llm", "title": "Mixture of experts 20B, 3.6B active", "model": "gpt-oss-20b", "weights": "int8", "expert_weights": "mx4g32",
+     "prompt": 1024, "generate": 256, "draft": {"model": "llama-3.2-1b", "weights": "q4g32", "accept": [3, 5]},
+     "axes": [["first_token_s", "min"], ["decode_tokens_per_s", "max"], ["answer_joules", "min"], ["area_um2", "min"]]}
+  ],
+  "sources": {
+    "clock_hz": "Assumption, the same for every design. The 45 nm SRAM abstracts list a 0.293 ns minimum period; no tile has been timed.",
+    "channel": "9600 MT/s x 32 bits = 38.4 GB/s peak, times an assumed 70% usable share = 26.88 bytes per cycle. Latency is an assumption.",
+    "dot8": "45 nm table: 8 x 282 um2 multipliers plus 123 adder bits x 4.28 um2",
+    "add_bit": "45 nm table: 32-bit adder 137 um2 / 32", "scaler": "17x17-bit multiplier at 282/64 um2 per bit squared",
+    "requant_per_acc_bit": "accumulator x 16-bit multiplier at 282/64 um2 per bit squared, plus one adder bit",
+    "flop_bit": "NangateOpenCellLibrary DFF_X1",
+    "control_per_tile": "The shuttle control estimate as 3,430 NAND2 equivalents x NAND2_X1 0.798 um2",
+    "area_and_energy_table": "Horowitz, ISSCC 2014, as reproduced in https://eems.mit.edu/wp-content/uploads/2017/06/Tutorial-on-DNN-6-of-9-Network-and-Hardware-Co-Design.pdf",
+    "memory_bit": "Same table: 8 KB SRAM, 5 pJ per 32-bit read. Used for every macro and for writes.",
+    "sram": "https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/tree/20253ba8421cf2d9e57001da128d8b7e37b40468/flow/platforms/nangate45/lef (fakeram45 single-port abstracts, LEF size)",
+    "in_bit": "LPDDR5X about 5 pJ per bit read and 6.5 pJ per bit written: https://arxiv.org/html/2604.16007 Table II",
+    "accept": "Assumption. Per-token acceptance of 0.6 lies inside the 0.53 to 0.82 range measured with small draft models in https://arxiv.org/abs/2211.17192",
+    "ternary": "5 ternary weights per byte and one 16-bit scale per 128 weights, 28 bytes per 128. Shape is the dense 8B shape, so only the format changes.",
+    "max_area_um2": "Arbitrary cap that keeps the board about small chips"
+  }
+}

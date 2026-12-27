@@ -1,0 +1,24 @@
+name: Tile-001 rules regression
+on:
+  pull_request:
+    paths: ['tools/tile_judge.py','tools/collect_tile.py','tools/submission_meta.py','tile/boards/**','tile/baselines/**','tile/models.json','tile/BOARD.md','tests/test_tile_judge.py','.github/workflows/tile-judge.yml','.github/workflows/tile-rules.yml']
+  push:
+    branches: [main]
+    paths: ['tools/tile_judge.py','tools/collect_tile.py','tools/submission_meta.py','tile/**','tests/test_tile_judge.py','.github/workflows/tile-judge.yml','.github/workflows/tile-rules.yml']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tests -p test_tile_judge.py -v
+      - name: Score every baseline and merged entry
+        run: |
+          set -euo pipefail
+          python3 -B tools/tile_judge.py board | tee "$RUNNER_TEMP/board.md"
+          cat "$RUNNER_TEMP/board.md" >> "$GITHUB_STEP_SUMMARY"
+          cmp "$RUNNER_TEMP/board.md" tile/BOARD.md || echo "::warning::tile/BOARD.md is out of date; run: python3 tools/tile_judge.py board --write"

@@ -1,0 +1,57 @@
+{
+  "id": "shuttle",
+  "order": 3,
+  "version": "0.1",
+  "weights_live": "channel",
+  "about": "A tile small enough for a SKY130 shuttle. The host streams everything through the pins.",
+  "clock_hz": 5000000,
+  "channel": {"in_bytes_per_cycle": [1, 1], "out_bytes_per_cycle": [1, 1], "shared": false, "latency_cycles": 2},
+  "job_overhead_cycles": 1,
+  "weight_register_bits": 8,
+  "cols_multiple": 8,
+  "memories": {
+    "latch_8x8":    {"words": 8,   "bits": 8,  "ports": 2, "area_um2": 1691.6},
+    "latch_16x8":   {"words": 16,  "bits": 8,  "ports": 2, "area_um2": 3453.3},
+    "latch_32x8":   {"words": 32,  "bits": 8,  "ports": 2, "area_um2": 6976.7},
+    "latch_16x32":  {"words": 16,  "bits": 32, "ports": 2, "area_um2": 12371.9},
+    "sram_256x32":  {"words": 256, "bits": 32, "ports": 2, "area_um2": 190712.6, "size_um": [479.78, 397.5]},
+    "sram_512x32":  {"words": 512, "bits": 32, "ports": 2, "area_um2": 284538.5, "size_um": [683.1, 416.54]}
+  },
+  "area_um2": {
+    "dot8": 14775.42,
+    "flop_bit": 20.0192,
+    "add_bit": 20.0192,
+    "requant_per_acc_bit": 87.584,
+    "scaler": 0,
+    "control_per_tile": 12876
+  },
+  "energy_pj": null,
+  "fit": {
+    "cell_density": 0.6,
+    "blocks_um": [
+      ["1x1", 161.0, 111.52], ["1x2", 161.0, 225.76], ["2x2", 334.88, 225.76], ["3x2", 508.76, 225.76],
+      ["4x2", 682.64, 225.76], ["6x2", 1030.4, 225.76], ["8x2", 1378.16, 225.76],
+      ["4x4", 682.64, 511.36], ["5x4", 856.52, 511.36], ["6x4", 1030.4, 511.36], ["8x4", 1378.16, 511.36]
+    ]
+  },
+  "workloads": [
+    {"id": "fit-16x8", "kind": "matmul", "title": "Weights fit: 16x8 INT8 weights, 64 inputs", "rows": 16, "cols": 8, "inputs": 64, "weights": "int8",
+     "axes": [["inputs_per_s", "max"], ["area_um2", "min"]]},
+    {"id": "stories260k", "kind": "llm", "title": "Weights do not fit: stories260K shape, INT8, streamed", "model": "stories260k",
+     "weights": "int8", "prompt": 64, "generate": 64,
+     "axes": [["first_token_s", "min"], ["decode_tokens_per_s", "max"], ["area_um2", "min"]]}
+  ],
+  "sources": {
+    "clock_hz": "The only clock covered by the post-route check in PR #30. It scales every shuttle score equally.",
+    "channel": "PR #30 pin interface: one data byte in and one data byte out per clock. Latency is an assumption.",
+    "dot8": "PR #18 circuit mapped to sky130_fd_sc_hd, tt 25C 1.80V, synthesis only: docs/gc-results.json at commit 927e358c30f41124dae10ef140f3bbc0bf1c2c3e",
+    "flop_bit": "sky130_fd_sc_hd__dfxtp_1", "add_bit": "sky130_fd_sc_hd__fa_1",
+    "requant_per_acc_bit": "Rounding shift: six mux2_1 stages plus one fa_1 per accumulator bit",
+    "latches": "words*bits*dlxtp_1 + (words-1)/3*bits*mux4_1 + words*(dlclkp_1 + 2*and2_0). Cells only, no routing.",
+    "cells": "https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/blob/ab3f839e9229a2276ae3d50084233c7431d7bd2b/flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib",
+    "sram": "https://github.com/efabless/sky130_sram_macros/tree/ebfbf5775c8cd433ad38a4d825e46c2275231511 (1rw1r macros, LEF size)",
+    "control_per_tile": "PR #30 synthesis total 31,675 minus its dot8, 169 flops and one 32-bit adder. An estimate by subtraction.",
+    "blocks_um": "https://github.com/TinyTapeout/tt-support-tools/blob/18d837117bb87eb958fb0bd8702b498aed1652f7/tech/sky130A/tile_sizes.yaml",
+    "cell_density": "Tiny Tapeout default placement density of 60%. The block estimate is area only and needs place and route."
+  }
+}

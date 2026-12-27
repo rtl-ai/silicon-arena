@@ -1,0 +1,50 @@
+{
+  "id": "onchip",
+  "order": 1,
+  "version": "0.1",
+  "weights_live": "on_chip",
+  "about": "One small ternary model held entirely on the chip, one user. Only the prompt goes in and only the answer comes out.",
+  "clock_hz": 1000000000,
+  "channel": {"in_bytes_per_cycle": [1, 1], "out_bytes_per_cycle": [1, 1], "shared": false, "latency_cycles": 100},
+  "job_overhead_cycles": 8,
+  "weight_register_bits": 2,
+  "cols_multiple": 128,
+  "memories": {
+    "sram_64x32":   {"words": 64,   "bits": 32, "ports": 1, "area_um2": 1240.6},
+    "sram_64x96":   {"words": 64,   "bits": 96, "ports": 1, "area_um2": 4875.0},
+    "sram_256x96":  {"words": 256,  "bits": 96, "ports": 1, "area_um2": 13701.7},
+    "sram_512x64":  {"words": 512,  "bits": 64, "ports": 1, "area_um2": 17301.4},
+    "sram_1024x32": {"words": 1024, "bits": 32, "ports": 1, "area_um2": 16406.1},
+    "sram_2048x39": {"words": 2048, "bits": 39, "ports": 1, "area_um2": 45478.8}
+  },
+  "area_um2": {
+    "dot8": 457,
+    "flop_bit": 4.522,
+    "add_bit": 4.28,
+    "requant_per_acc_bit": 74.8,
+    "scaler": 1274,
+    "control_per_tile": 2737
+  },
+  "energy_pj": {
+    "dot8": 0.27,
+    "scaler": 0.9,
+    "acc_bit": 0.003125,
+    "memory_bit": 0.15625,
+    "in_bit": 5.0,
+    "out_bit": 6.5
+  },
+  "max_area_um2": 50000000,
+  "workloads": [
+    {"id": "recurrent-10m", "kind": "recurrent", "title": "Ternary recurrent model, 9.6M weights, one user", "model": "recurrent-10m",
+     "weights": "t5g128", "prompt": 128, "generate": 64,
+     "axes": [["answer_s", "min"], ["answer_joules", "min"], ["area_um2", "min"]]}
+  ],
+  "sources": {
+    "weights": "The weight buffer must hold every weight of the model. Loading them once at power-up is not scored.",
+    "clock_hz": "Assumption, the same for every design, as on the dram board.",
+    "channel": "Assumption: a byte-wide link that carries token numbers only.",
+    "dot8": "Eight ternary products and their sum. 64 bits of conditional negate (AND2_X1 + XOR2_X1, 2.66 um2) plus 67 adder bits x 4.28 um2",
+    "dot8_energy": "67 adder bits at 0.1 pJ per 32 bits, plus 64 conditional-negate bits taken as one third of an adder bit each. An estimate.",
+    "others": "Same public 45 nm numbers as tile/boards/dram.json"
+  }
+}

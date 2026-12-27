@@ -29,6 +29,17 @@
       "leaderboard_data": "https://raw.githubusercontent.com/rtl-ai/silicon-arena/main/docs/leaderboard.json"
     },
     {
+      "id": "tile-001",
+      "track": "inference",
+      "title": "Design the tile around the dot8",
+      "status": "Provisional; open for one-file PRs; modelled scores only, no official rank until the cycle model is checked against RTL",
+      "metric": "Reported side by side: time to answer, tokens per second, energy per answer, total area",
+      "requirements": "One tile/entries/<folder>/tile.json; exact answers with the declared accumulator width; Python 3.10 or newer, no packages",
+      "rules": "https://github.com/rtl-ai/silicon-arena/blob/main/research/tile-001.md",
+      "quickstart": "https://github.com/rtl-ai/silicon-arena/blob/main/tile/README.md",
+      "leaderboard": "https://github.com/rtl-ai/silicon-arena/blob/main/tile/BOARD.md"
+    },
+    {
       "id": "training-001",
       "track": "training",
       "title": "Prove gradient accumulator equivalence",
