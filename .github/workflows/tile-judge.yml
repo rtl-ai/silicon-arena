@@ -1,0 +1,61 @@
+name: Tile-001 judge (provisional)
+# Scores one tile.json from the exact pull request head. The judge, the boards and the
+# collector come from the trusted base checkout. The entry is read as a git blob and
+# parsed as data; nothing from the pull request runs.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths: ['tile/entries/**']
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Tile pull request number to recheck from trusted main'
+        required: true
+        type: string
+      head_sha:
+        description: 'Exact reviewed 40-character PR head commit'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: tile-judge-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: true
+jobs:
+  judge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Collect one tile.json (reads a blob, executes nothing)
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.head_sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          python3 -B tools/collect_tile.py --head "$HEAD_SHA" --base "$BASE_SHA" --out "$RUNNER_TEMP/tile.json"
+      - name: Check answers and score
+        run: |
+          set -euo pipefail
+          timeout 120 python3 -B tools/tile_judge.py score "$RUNNER_TEMP/tile.json" | tee "$RUNNER_TEMP/result.json"
+      - name: Report (modelled, never an automatic rank)
+        if: always()
+        run: |
+          {
+            echo '### Tile-001: provisional score'
+            echo
+            echo 'Cycles, energy and area are modelled. Nothing here is synthesized, routed or measured.'
+            echo
+            echo '```json'
+            if [[ -s "$RUNNER_TEMP/result.json" ]]; then cat "$RUNNER_TEMP/result.json"; else echo '"no score: see the failed step"'; fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

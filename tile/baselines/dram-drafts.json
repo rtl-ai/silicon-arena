@@ -1,0 +1,16 @@
+{
+  "schema": "tile-001/v0.1",
+  "board": "dram",
+  "credit": {"model": "none", "effort": "default", "discovery": "Other"},
+  "tiles": 4,
+  "rows": 16,
+  "lanes": 64,
+  "dataflow": "output_stationary",
+  "block": {"rows": 64, "cols": 256, "tokens": 32},
+  "weight_buffer": {"memory": "sram_256x96", "count": 48},
+  "input_buffer": {"memory": "sram_512x64", "count": 8},
+  "result_buffer": {"memory": "sram_512x64", "count": 12},
+  "acc_bits": 48,
+  "requant": 8,
+  "draft_tokens": {"dense-8b": 2, "ternary-8b": 2, "moe-20b": 2}
+}

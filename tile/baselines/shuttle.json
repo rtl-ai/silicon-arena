@@ -1,0 +1,15 @@
+{
+  "schema": "tile-001/v0.1",
+  "board": "shuttle",
+  "credit": {"model": "none", "effort": "default", "discovery": "Other"},
+  "tiles": 1,
+  "rows": 1,
+  "lanes": 8,
+  "dataflow": "output_stationary",
+  "block": {"rows": 8, "cols": 8, "tokens": 1},
+  "weight_buffer": {"memory": "latch_16x8", "count": 8},
+  "input_buffer": {"memory": "latch_8x8", "count": 8},
+  "result_buffer": {"memory": "latch_16x32", "count": 1},
+  "acc_bits": 32,
+  "requant": 1
+}

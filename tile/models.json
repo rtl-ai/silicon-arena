@@ -1,0 +1,24 @@
+{
+  "note": "Matrix shapes only. No weights are downloaded or run. Shapes are copied from the public files listed in source.",
+  "llama-3.1-8b": {
+    "dim": 4096, "layers": 32, "heads": 32, "kv_heads": 8, "head_dim": 128, "ff": 14336, "vocab": 128256,
+    "source": "https://github.com/meta-llama/llama-models/blob/a059b09c423d05633c039e1874581da5f855b044/models/sku_list.py"
+  },
+  "llama-3.2-1b": {
+    "dim": 2048, "layers": 16, "heads": 32, "kv_heads": 8, "head_dim": 64, "ff": 8192, "vocab": 128256,
+    "source": "https://github.com/meta-llama/llama-models/blob/a059b09c423d05633c039e1874581da5f855b044/models/sku_list.py"
+  },
+  "gpt-oss-20b": {
+    "dim": 2880, "layers": 24, "heads": 64, "kv_heads": 8, "head_dim": 64, "ff": 2880, "vocab": 201088,
+    "experts": 32, "experts_per_token": 4,
+    "source": "https://github.com/openai/gpt-oss/blob/277020131d524f06bed5f66b694a92ed7f6e5224/gpt_oss/torch/model.py and the 21B total / 3.6B active counts in its README; 24 layers and 32 experts are the 20b values"
+  },
+  "stories260k": {
+    "dim": 64, "layers": 5, "heads": 8, "kv_heads": 4, "head_dim": 8, "ff": 172, "vocab": 512,
+    "source": "https://github.com/karpathy/llama2.c/blob/350e04fe35433e6d2941dce5a1f53308f87058eb/doc/stories260K.md"
+   },
+  "recurrent-10m": {
+    "dim": 256, "layers": 10, "ff": 768, "vocab": 4096,
+    "source": "Layer structure and feed-forward rounding of https://github.com/ridgerchu/matmulfreellm/blob/8222c153636c04bc322f1c99d927ff4499c40a06/mmfreelm/models/hgrn_bit/modeling_hgrn_bit.py at a hidden size of 256. Depth and vocabulary are chosen here so that about ten million weights are used. No trained model of this shape is claimed."
+  }
+}

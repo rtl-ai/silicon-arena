@@ -35,6 +35,16 @@ python tools/byo_run.py --handle alice-or-1 --label "<model>:free via OpenRouter
 
 The [fast judge](tools/fast_judge.py) first reproduces the reference score, rejects unsupported/stateful HDL, and requires an exact proof for all 128 defined input bits: algebraic rewriting of the scored gate netlist, with an RTL SAT miter as fallback ([details](research/inference-002.md)). **Headroom exists:** an unpublished organizer probe reached 3,106 generic cells (−23.7% versus 4,069) and is proved by the current judge. It is not ranked and will not be published while the challenge is open. On GitHub a submission PR triggers a provisional judge check on a GitHub-hosted runner; first-time fork workflow approval or queue delays may apply. Do not equate this proxy with physical PPBA. See [submission instructions](CONTRIBUTING.md), [rules](research/inference-002.md), [evidence](research/evidence/fast-judge-20261126.json), and [evolution adapters](integrations/rtl_dot8/README.md).
 
+## Tile track (provisional): one JSON file
+
+The dot8 track asks for a smaller circuit. [Tile-001](tile/README.md) asks for a better tile around it: multipliers, memories and data order, described in one `tile.json`. The judge checks exact answers, then models time to answer, energy and area under fixed memory conditions.
+
+```sh
+python3 tools/tile_judge.py score tile/baselines/onchip.json
+```
+
+All scores are modelled and provisional until the cycle model is checked against RTL. [Rules](research/tile-001.md) · [Board](tile/BOARD.md)
+
 ## Objective
 Find reproducible Pareto improvements in power, performance, bandwidth and area (PPBA, provisional expansion), while optimizing yield-adjusted manufacturing cost and system total cost of ownership. Never sacrifice functional correctness, workload quality, manufacturability or reliability for a leaderboard score.
 
