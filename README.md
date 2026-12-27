@@ -4,7 +4,7 @@
 
 An independent open research project toward manufacturable AI accelerator silicon, with training and inference tracks.
 
-**Status: bootstrap only.** Two small RTL kernels, smoke tests and a parametric cost model. No physical implementation, production signoff, fabricated die, MLPerf result or verified PPBA record yet.
+**Status: bootstrap plus A0 prototype development.** The verified arithmetic challenge remains open. The A0 byte-interface accelerator and Python SDK reuse accepted RTL and the official Tiny Tapeout SKY130 flow; see the [product evidence board](https://rtl-ai.github.io/silicon-arena/product.html), [A0 acceptance contract](manufacturing/A0.md) and [actual CI](https://github.com/rtl-ai/silicon-arena/actions/workflows/a0-devkit.yml). No production signoff, fabricated die, MLPerf result or verified physical PPBA record is claimed. Chipyard/Gemmini is a separate pinned exploration lane, not a completed integration.
 
 ## Try the open challenge — one RTL file, CPU only
 
