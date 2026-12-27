@@ -1,0 +1,13 @@
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 curl ca-certificates dpkg coreutils libffi8 libreadline8t64 libtcl8.6 \
+    libstdc++6 libgcc-s1 libbz2-1.0 zlib1g libx11-6 libx11-xcb1 libsm6 libice6 \
+    libxcb1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+    libxcb-render0 libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 \
+    libxcb-util1 libxcb-xfixes0 libxcb-xkb1 libdbus-1-3 libfontconfig1 \
+    libxkbcommon0 libxkbcommon-x11-0 && rm -rf /var/lib/apt/lists/*
+COPY setup_gc_eval.sh /tmp/setup_gc_eval.sh
+RUN bash /tmp/setup_gc_eval.sh /opt/gc-tools && rm -f /opt/gc-tools/*.deb /tmp/setup_gc_eval.sh
+ENV PYTHONDONTWRITEBYTECODE=1
+USER 65534:65534
+WORKDIR /tmp

@@ -56,7 +56,7 @@ New accepted rankings require proof of equivalence and independent reproduction.
 ## Upcoming training and inference physical-design tracks
 
 - Training-001: [gradient accumulator formal equivalence](https://github.com/rtl-ai/silicon-arena/issues/4).
-- Inference-001: [physical-design scorer qualification](https://github.com/rtl-ai/silicon-arena/issues/5).
+- Inference-001: [physical-design scorer qualification](https://github.com/rtl-ai/silicon-arena/issues/5). [SKY130HD GC and timing pilot](research/inference-001-gc.md) replays existing verified RTL without changing the generic rankings.
 - Both tracks ultimately seek reproducible PPBA and yield-adjusted cost improvements; physical ranking requires a fixed redistributable PDK, toolchain, constraints and workload, signoff and independent validation. No fabricated silicon or verified physical PPBA records yet.
 
 ## Submission and safety

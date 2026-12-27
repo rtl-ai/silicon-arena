@@ -1,0 +1,121 @@
+name: SKY130 GC and timing pilot
+on:
+  push:
+    branches: ['benchmark/sky130-gc-v01']
+    paths:
+      - 'tools/gc_*.py'
+      - 'tools/render_gc.py'
+      - 'tools/setup_gc_eval.sh'
+      - 'judge/Dockerfile.gc'
+      - 'tests/test_gc*.py'
+      - '.github/workflows/gc-benchmark.yml'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Verified arena board']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: gc-benchmark-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    outputs:
+      source: ${{ steps.source.outputs.sha }}
+      changed: ${{ steps.source.outputs.changed }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || github.sha }}
+          persist-credentials: false
+      - id: source
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # A scheduled generic board run can be unchanged. Don't remap the whole
+          # board every day unless the generic source records changed.
+          if [[ "$EVENT" == workflow_run ]] && python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("docs/gc-results.json"); b=pathlib.Path("docs/leaderboard.json"); d=json.loads(p.read_text()); assert d["mapping_version"]=="sky130hd-gc-v0.1" and d["generic_board_sha256"]==hashlib.sha256(b.read_bytes()).hexdigest()'; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - run: python3 -m unittest discover -s tests -p 'test_gc*.py' -v
+      - name: Build pinned isolated evaluator
+        if: steps.source.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gc-context"
+          cp tools/setup_gc_eval.sh "$RUNNER_TEMP/gc-context/"
+          cp judge/Dockerfile.gc "$RUNNER_TEMP/gc-context/Dockerfile"
+          docker build -t arena-gc "$RUNNER_TEMP/gc-context"
+      - name: Evaluate only reviewed merged sources, no network or credentials
+        if: steps.source.outputs.changed == 'true'
+        env:
+          SOURCE: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          mkdir -p "$RUNNER_TEMP/gc-source" "$RUNNER_TEMP/gc-out"
+          # Mount archived tracked files, not .git or a checkout with auth data.
+          git archive "$SOURCE" | tar -xf - -C "$RUNNER_TEMP/gc-source"
+          chmod 777 "$RUNNER_TEMP/gc-out"
+          common=(--rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 4g --cpus 2 --tmpfs /tmp:rw,nosuid,nodev,noexec,size=256m --mount "type=bind,source=$RUNNER_TEMP/gc-source,target=/arena,readonly" --mount "type=bind,source=$RUNNER_TEMP/gc-out,target=/out")
+          docker run "${common[@]}" arena-gc python3 /arena/tools/gc_judge.py --liberty /opt/gc-tools/sky130hd.lib --yosys /opt/gc-tools/yosys-native/usr/bin/yosys --abc /opt/gc-tools/abc-tool/usr/bin/berkeley-abc --output /out/scores.json --workdir /out/work --jobs 2 --source-commit "$SOURCE"
+          docker run "${common[@]}" arena-gc python3 /arena/tools/gc_timing.py --results /out/scores.json --workdir /out/work --liberty /opt/gc-tools/sky130hd.lib --tech-lef /opt/gc-tools/sky130_fd_sc_hd.tlef --cell-lef /opt/gc-tools/sky130_fd_sc_hd_merged.lef --openroad /opt/gc-tools/openroad-tool/usr/bin/openroad --output /out/timing.json --jobs 2
+          python3 tools/render_gc.py "$RUNNER_TEMP/gc-out/timing.json" --out "$RUNNER_TEMP/gc-out/rendered"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.source.outputs.changed == 'true'
+        with:
+          name: gc-evidence
+          path: |
+            ${{ runner.temp }}/gc-out/scores.json
+            ${{ runner.temp }}/gc-out/timing.json
+            ${{ runner.temp }}/gc-out/rendered/
+            ${{ runner.temp }}/gc-out/work/*/*.cec.log
+            ${{ runner.temp }}/gc-out/work/*/timing-*.log
+            ${{ runner.temp }}/gc-out/work/*/slew.rpt
+            ${{ runner.temp }}/gc-out/work/*/cap.rpt
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: success() && steps.source.outputs.changed == 'true'
+        with:
+          name: gc-result
+          path: ${{ runner.temp }}/gc-out/timing.json
+          retention-days: 30
+  publish:
+    # Only trusted default-branch runs may update the separate GC board.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'push' && needs.evaluate.outputs.changed == 'true'
+    needs: evaluate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.evaluate.outputs.source }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: gc-result
+          path: ${{ runner.temp }}/gc
+      - name: Verify complete snapshot and publish only new GC files
+        env:
+          SOURCE: ${{ needs.evaluate.outputs.source }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$SOURCE"
+          python3 -c 'import json,os,sys; assert json.load(open(sys.argv[1]))["source_commit"]==os.environ["SOURCE"]' "$RUNNER_TEMP/gc/timing.json"
+          python3 tools/render_gc.py "$RUNNER_TEMP/gc/timing.json"
+          git add GC_LEADERBOARD.md docs/gc-results.json docs/gc.html
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore(arena): refresh qualified GC and timing pilot'
+          git push origin HEAD:refs/heads/main
