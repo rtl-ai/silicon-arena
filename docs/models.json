@@ -10,6 +10,34 @@
         "rejected",
         "rejected"
       ],
+      "artifact": 18073864932,
+      "run": 52352530350,
+      "date": "2026-12-28T17:56:02Z",
+      "event": "schedule"
+    },
+    {
+      "model": "@cf/qwen/qwen3.8-27b",
+      "provider": "Cloudflare",
+      "prompt": "fb6cddcae86d75878f9a2ce453c0925cb6a90a76f5ffe25cd4678bd6e15a8f34",
+      "attempts": [
+        4366,
+        4366,
+        "rejected"
+      ],
+      "artifact": 18072919828,
+      "run": 52352530350,
+      "date": "2026-12-28T17:56:02Z",
+      "event": "schedule"
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "provider": "OpenRouter",
+      "prompt": "14d375350e4a6e4f33346071f407f73b29c04c8ee07871bd3f956e0d862ba16c",
+      "attempts": [
+        "rejected",
+        "rejected",
+        "rejected"
+      ],
       "artifact": 17982617849,
       "run": 52124411725,
       "date": "2026-12-27T14:41:17Z",
