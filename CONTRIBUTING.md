@@ -84,15 +84,21 @@ Training-001 PRs add files in one new `training/<folder>/` and leave `training/g
 
 ### Review delivery for external Inference-002 submissions
 
-The queue scans after provisional PR checks and on Codex summary events, with
-hourly and manual scans for recovery. Only the default branch runs the privileged
-scan. A request comment is never review evidence.
+In Codex **Settings → Code review**, enable automatic review for this repository.
+Set **Review** to **All PRs** and **Trigger** to **On every push**. A new commit
+needs its own review. These settings live outside the repository and cover more
+PRs than the submission queue can accept.
 
-If bot mentions go unanswered, the maintainer can run
-`python3 -B tools/arena_queue.py relay` periodically from a trusted, pinned
-checkout with the owner's local GitHub CLI login. It requests a review when
-delivery is missing or after an unanswered Actions mention has aged three
-minutes. It skips an existing owner marker or a connector review for that head.
-This optional process needs an awake host. It cannot dispatch judges or merge.
-Never give an owner token to a PR job. Only the trusted judge can accept a
-submission after checking the reviewed commit again.
+Only the default branch scans submissions. It reads reviews after provisional
+checks, on Codex summary updates and during hourly or manual scans. It never
+posts review requests. If an eligible PR has no review for its current commit,
+the next scan after three minutes of PR inactivity reports the PR and SHA in
+the job summary. For an older Actions request, the wait starts at that request.
+
+Check the review thread and repository settings first. If delivery is missing,
+the owner can run `python3 -B tools/arena_queue.py relay` from a trusted, pinned
+checkout with the owner's local GitHub CLI login. It uses the same wait and
+skips heads with an owner request marker or a connector review, including a
+review in progress or one with findings. It cannot dispatch judges or merge.
+Never give an owner token to a PR job. Only a clean review of the current
+commit and a passing trusted recheck can lead to automatic acceptance.
