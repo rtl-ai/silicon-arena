@@ -22,9 +22,10 @@ def request(path, **data):
 PREFIX = '<!-- codex-pull-request-review-summary -->\n' + MARK
 
 
-def needs_retry(comments, sha, now):
+def needs_retry(comments, sha, now, updated_at):
+    """Allow time for native review after PR activity or a legacy Actions request."""
     marker = '<!-- arena-review-' + sha + ' -->'
-    due = True  # No Actions delivery yet, including fork runs awaiting approval.
+    since = updated_at
     for c in comments:
         user, body = c['user'], c.get('body') or ''
         if user.get('id') == BOT and user['type'] == 'Bot' and body.startswith(PREFIX):
@@ -39,9 +40,8 @@ def needs_retry(comments, sha, now):
         if user.get('login') == 'rtl-ai':
             return False
         if user.get('login') == 'github-actions[bot]':
-            sent = datetime.fromisoformat(c['created_at'].replace('Z', '+00:00'))
-            due = now - sent.timestamp() >= 180
-    return due
+            since = c['created_at']
+    return now - datetime.fromisoformat(since.replace('Z', '+00:00')).timestamp() >= 180
 
 
 def clean(comments, sha):
@@ -86,6 +86,25 @@ def changes_requested(reviews):
     return 'CHANGES_REQUESTED' in states.values()
 
 
+def warn_unanswered(n, sha):
+    """Surface an eligible retry without posting another comment or changing a gate."""
+    if not board.positive(n) or not board.SHA.fullmatch(sha):
+        return
+    message = (f'PR #{n} has no Codex review response for {sha} after at least three minutes. '
+               'Check review delivery before requesting a maintainer retry.')
+    print('::warning title=Codex review pending::' + message)
+    path = os.environ.get('GITHUB_STEP_SUMMARY')
+    if path:
+        try:
+            with open(path, 'a', encoding='utf-8') as report:
+                report.write(f'\n- [PR #{n}]({board.URL}/pull/{n}) · `{sha}` · '
+                             'No Codex response after three minutes. '
+                             f'[Review delivery instructions]({board.URL}/blob/main/CONTRIBUTING.md'
+                             '#review-delivery-for-external-inference-002-submissions)\n')
+        except OSError:
+            print('Could not append the review warning to the job summary.')
+
+
 def ready(n, sha, notify=False, relay=False):
     path = '/pulls/%d' % n
     pr = request(path)
@@ -99,12 +118,14 @@ def ready(n, sha, notify=False, relay=False):
         return False
     comments = board.api(ROOT + '/issues/%d/comments?per_page=100' % n)
     if not clean(comments, sha):
-        marker = '<!-- arena-review-' + sha + ' -->'
-        sent = any(c['user']['login'] in ('github-actions[bot]', 'rtl-ai') and marker in (c.get('body') or '')
-                   for c in comments)
-        if (notify and not sent) or (relay and needs_retry(comments, sha, time.time())):
+        if not (notify or relay) or not needs_retry(comments, sha, time.time(), pr['updated_at']):
+            return False
+        if relay:
+            marker = '<!-- arena-review-' + sha + ' -->'
             print('Requesting Codex review for PR', n, sha)
             request('/issues/%d/comments' % n, body='@codex review\n\n' + marker)
+        else:
+            warn_unanswered(n, sha)
         return False
     if relay:
         return False

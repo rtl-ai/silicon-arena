@@ -18,7 +18,9 @@ To run repository checks: python3 -m unittest discover -s tests -p test_leaderbo
 
 ## Submission queue
 
-The hourly main-branch scan requests Codex review for eligible submission-only PRs. A bot comment alone cannot grant approval. If the review integration cannot respond to an Actions request, a maintainer must request review. Missing, stale or adverse reviews leave the PR open. A trusted main workflow checks the exact head in isolation. A separate job checks the current Codex connector identity and structured review status, open reviews, file list, head, base and GitHub merge state again. A provisional fork workflow waiting for approval may be superseded by this trusted run. Branch protection still applies. Missing v1 headers are generated from verified results before publication, preserving original text. A changed base defers acceptance until another scan. The queue dispatches post-merge verification explicitly because bot pushes can suppress event chains.
+Codex reviews PRs automatically on open and after pushes. The main-branch scan reads review results for eligible submission-only PRs and flags missing delivery. See [review settings and recovery](../CONTRIBUTING.md#review-delivery-for-external-inference-002-submissions). Missing, stale or adverse reviews leave the PR open.
+
+A trusted main workflow checks the exact head in isolation. A separate job checks the current Codex connector identity and structured review status, open reviews, file list, head, base and GitHub merge state again. A provisional fork workflow waiting for approval may be superseded by this trusted run. Branch protection still applies. Missing v1 headers are generated from verified results before publication, preserving original text. A changed base defers acceptance until another scan. The queue dispatches post-merge verification explicitly because bot pushes can suppress event chains.
 
 ## Organizer experiments
 

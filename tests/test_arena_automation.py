@@ -1,4 +1,7 @@
+from contextlib import redirect_stdout
+from io import StringIO
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -97,12 +100,75 @@ class AutomationTests(unittest.TestCase):
 
 
 class QueueDelivery(unittest.TestCase):
+    def setUp(self):
+        self.sha = 'a' * 40
+        self.pr = dict(state='open', number=77, draft=False, head=dict(sha=self.sha),
+                       base=dict(ref='main', repo=dict(full_name=board.REPO)), author_association='NONE',
+                       changed_files=1, user=dict(type='User', login='contributor'),
+                       updated_at='2026-01-01T00:00:00Z', mergeable=True, mergeable_state='clean')
+        self.files = [dict(filename='submissions/sample/dot8.sv', status='added')]
+
+    def read(self, path):
+        return {'/pulls/77': self.pr, '/pulls/77/files': self.files}[path]
+
+    def summary(self, head, state, findings=False):
+        rev = dict(commit_sha=head, status=state, has_any_findings=findings, has_unresolved_findings=findings)
+        return dict(user=dict(id=queue.BOT, type='Bot', login='connector[bot]'),
+                    body=queue.PREFIX + json.dumps({'code_review': rev}) + ' -->')
+
+    def test_scan_reports_missing_reviews_without_writing_to_github(self):
+        sha = self.sha
+        marker = '<!-- arena-review-' + sha + ' -->'
+        bot = dict(user=dict(id=1, login='github-actions[bot]', type='Bot'),
+                   body='private-text\n' + marker, created_at='2026-01-01T00:00:00Z')
+        owner = dict(bot, user=dict(id=2, login='rtl-ai', type='User'))
+        spoof = dict(self.summary(sha, 'completed'), user=dict(id=3, type='User', login='other'))
+        cases = [(179, [], False), (180, [], True), (180, [spoof], True),
+                 (179, [bot], False), (180, [bot], True), (3600, [bot, owner], False),
+                 (3600, [self.summary(sha, 'running')], False),
+                 (3600, [self.summary(sha, 'completed', findings=True)], False),
+                 (3600, [self.summary('b'*40, 'completed')], True)]
+        for age, comments, warn in cases:
+            with self.subTest(age=age, warn=warn), tempfile.TemporaryDirectory() as tmp:
+                report = Path(tmp) / 'summary'
+                report.write_text('Existing summary\n')
+                out = StringIO()
+                with patch.object(board, 'api', side_effect=[[self.pr], comments]), \
+                        patch.object(queue, 'request', side_effect=self.read), \
+                        patch.object(queue.time, 'time', return_value=1767225600 + age), \
+                        patch.object(queue.subprocess, 'run') as dispatch, \
+                        patch.dict(os.environ, GITHUB_STEP_SUMMARY=str(report)), \
+                        patch.object(sys, 'argv', ['arena_queue.py', 'scan']), redirect_stdout(out):
+                    queue.run()
+                    dispatch.assert_not_called()
+                body = report.read_text()
+                self.assertTrue(body.startswith('Existing summary\n'))
+                self.assertEqual('::warning' in out.getvalue(), warn)
+                self.assertEqual('https://github.com/rtl-ai/silicon-arena/pull/77' in body, warn)
+                self.assertEqual(sha in body, warn)
+                self.assertNotIn('private-text', body + out.getvalue())
+
+    def test_scan_dispatches_trusted_judge_only_for_clean_current_head(self):
+        comments = [self.summary(self.sha, 'completed')]
+        changes = [dict(id=4, user=dict(id=5), state='CHANGES_REQUESTED')]
+        with patch.object(board, 'api', side_effect=[[self.pr], comments, changes, [self.pr], comments, []]), \
+                patch.object(queue, 'request', side_effect=self.read), \
+                patch.object(queue.subprocess, 'run') as dispatch, \
+                patch.object(sys, 'argv', ['arena_queue.py', 'scan']):
+            queue.run()
+            dispatch.assert_not_called()
+            queue.run()
+            dispatch.assert_called_once_with(
+                ['gh', 'workflow', 'run', 'fast-judge.yml', '--ref', 'main',
+                 '-f', 'pr_number=77', '-f', 'head_sha='+self.sha, '-f', 'accept_reviewed=true'], check=True)
+
     def test_delivery_contract(self):
         import yaml
         spec = yaml.load((board.ROOT/'.github/workflows/arena-queue.yml').read_text(), Loader=yaml.BaseLoader)
         triggers = spec['on']
         scan = spec['jobs']['scan']
-        self.assertEqual(scan['permissions']['pull-requests'], 'write')
+        self.assertEqual(scan['permissions']['pull-requests'], 'read')
+        self.assertEqual(scan['permissions']['issues'], 'read')
         self.assertIn('completed', triggers['workflow_run']['types'])
         self.assertEqual(triggers['workflow_run']['workflows'], ['Fast RTL judge (provisional)'])
         self.assertEqual(set(triggers['issue_comment']['types']), {'created', 'edited'})
@@ -116,39 +182,46 @@ class QueueDelivery(unittest.TestCase):
                    created_at='2026-01-01T00:00:00Z')
         owner = dict(bot, user=dict(login='rtl-ai', type='User'))
         now = 1767225600
-        self.assertFalse(queue.needs_retry([bot], sha, now+179))
-        self.assertTrue(queue.needs_retry([bot], sha, now+180))
-        self.assertFalse(queue.needs_retry([bot, owner], sha, now+200))
-        self.assertTrue(queue.needs_retry([bot], 'b'*40, now+200))
+        updated = '2026-01-01T00:02:00Z'
+        self.assertFalse(queue.needs_retry([bot], sha, now+179, updated))
+        self.assertTrue(queue.needs_retry([bot], sha, now+180, updated))
+        self.assertFalse(queue.needs_retry([bot, owner], sha, now+200, updated))
+        self.assertFalse(queue.needs_retry([bot], 'b'*40, now+200, updated))
+        self.assertTrue(queue.needs_retry([bot], 'b'*40, now+300, updated))
         for state in ('running', 'completed'):
             summary = dict(user=dict(id=queue.BOT, type='Bot'),
                            body=queue.PREFIX + json.dumps({'code_review':dict(commit_sha=sha,status=state)})+' -->')
-            self.assertFalse(queue.needs_retry([bot, summary], sha, now+200))
+            self.assertFalse(queue.needs_retry([bot, summary], sha, now+200, updated))
+
+    def test_relay_requires_owner(self):
+        with patch.object(queue, 'request', return_value=dict(login='other')), \
+                patch.object(sys, 'argv', ['arena_queue.py', 'relay']), \
+                self.assertRaisesRegex(ValueError, 'owner login required'):
+            queue.run()
 
     def test_relay_only_posts_review_for_eligible_submission(self):
-        sha = 'a'*40
-        pr = dict(state='open', number=77, draft=False, head=dict(sha=sha),
-                  base=dict(ref='main', repo=dict(full_name=board.REPO)), author_association='NONE',
-                  changed_files=1, user=dict(type='User', login='contributor'))
-        files = [dict(filename='submissions/sample/dot8.sv', status='added')]
+        sha, pr = self.sha, self.pr
         comments = []
         def api(url):
             return [pr] if '/pulls?' in url else comments
         def github(path, **data):
             if path == '/user':
                 return dict(login='rtl-ai')
-            if path == '/pulls/77':
-                return pr
-            if path == '/pulls/77/files':
-                return files
+            if not data:
+                return self.read(path)
             self.assertEqual(path, '/issues/77/comments')
             comments.append(dict(user=dict(login='rtl-ai', id=123, type='User'), **data))
         with patch.object(board, 'api', api), patch.object(queue, 'request', github), \
+                patch.object(queue.time, 'time', return_value=1767225600 + 180) as now, \
                 patch.object(sys, 'argv', ['arena_queue.py','relay']):
             pr['draft'] = True
             queue.run()
             self.assertEqual(comments, [])
             pr['draft'] = False
+            now.return_value -= 1
+            queue.run()
+            self.assertEqual(comments, [])
+            now.return_value += 1
             queue.run()
             queue.run()
             self.assertEqual(len(comments), 1)
