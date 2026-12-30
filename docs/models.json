@@ -2,6 +2,34 @@
   "schema": 1,
   "records": [
     {
+      "model": "@cf/openai/gpt-oss-120b",
+      "provider": "Cloudflare",
+      "prompt": "991db0b2d6defaa0112a01fcbd04f97c736815223d361cdcecebc5585ea59c37",
+      "attempts": [
+        "rejected",
+        4069,
+        4069
+      ],
+      "artifact": 18253580156,
+      "run": 52779136136,
+      "date": "2026-12-30T15:18:43Z",
+      "event": "schedule"
+    },
+    {
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "provider": "OpenRouter",
+      "prompt": "14d375350e4a6e4f33346071f407f73b29c04c8ee07871bd3f956e0d862ba16c",
+      "attempts": [
+        "rejected",
+        "rejected",
+        "rejected"
+      ],
+      "artifact": 18253347253,
+      "run": 52779136136,
+      "date": "2026-12-30T15:18:43Z",
+      "event": "schedule"
+    },
+    {
       "model": "nvidia/nemotron-3.5-super-vl:free",
       "provider": "OpenRouter",
       "prompt": "14d375350e4a6e4f33346071f407f73b29c04c8ee07871bd3f956e0d862ba16c",
